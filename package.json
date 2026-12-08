@@ -1,0 +1,14 @@
+{
+  "name": "oz-yellow-brick-road",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8827 --bind 127.0.0.1",
+    "build": "esbuild src/world.js --bundle --minify --outfile=world.js",
+    "test": "node --test src/walking.test.mjs",
+    "offline": "npm run build && python3 src/pack_game.py"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}

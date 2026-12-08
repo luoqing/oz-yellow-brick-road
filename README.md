@@ -1,0 +1,32 @@
+# 黄砖路尽头 · 绿野仙踪
+
+适合亲子共玩的中文 3D 探险游戏。七关从风起小屋开始，沿黄砖路结识伙伴，最后用银鞋回家。
+
+## 本地运行
+
+仓库包含已构建的游戏和配音。安装 Python 3 后，在项目根目录运行以下命令。
+
+```sh
+python3 -m http.server 8827 --bind 127.0.0.1
+```
+
+打开 http://127.0.0.1:8827/ 。可用方向键或点击「到地标处」移动，抵达后按 E 或点互动按钮。
+
+## 修改与验证
+
+使用 Node.js 22 或更高版本、npm 和 Python 3。
+
+```sh
+npm ci
+npm test
+npm run build
+npm start
+```
+
+- 修改三维场景请从 `src/world.js` 及其依赖模块入手。执行构建后，将生成的 `world.js` 一并提交。
+- 剧情和任务在 `story.js`，交互与界面在 `book.js` 和 `book.css`。
+- 音频播放在 `audio.js`，已生成的对白在 `assets/voice/`。更换配音时请勿提交 API 密钥。
+- 执行 `npm run offline` 会在仓库上一级写入或替换 `黄砖路尽头.html`。
+- 素材和依赖署名见 `src/SCENERY-CREDITS.txt` 与 `src/THREE-LICENSE.txt`。
+
+此仓库维护可运行游戏及开发源码。发布版本独立维护，提交不会自动修改线上站点。测试录像与宣传片在项目外层单独归档。
