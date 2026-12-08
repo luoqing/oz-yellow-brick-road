@@ -2,6 +2,12 @@
 
 适合亲子共玩的中文 3D 探险游戏。七关从风起小屋开始，沿黄砖路结识伙伴，最后用银鞋回家。
 
+## 七关有声回放
+
+[下载分章节回放页](https://github.com/luoqing/oz-yellow-brick-road/releases/download/seven-chapters-v1/oz-replay.html) · [完整试玩（14:11）](https://github.com/luoqing/oz-yellow-brick-road/releases/download/seven-chapters-v1/oz-playthrough.mp4) · [宣传片《一起跳》（47.5 秒）](https://github.com/luoqing/oz-yellow-brick-road/releases/download/seven-chapters-v1/oz-trailer.mp4)
+
+下载 HTML 后用浏览器打开，点插画跳转章节。也可以下载完整试玩，在回放页选择本地录像。仓库内的回放入口为 `replay/index.html`。这份录像保留了首发版的游戏画面。
+
 ## 本地运行
 
 仓库包含已构建的游戏和配音。安装 Python 3 后，在项目根目录运行以下命令。

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>黄砖路尽头 · 七关实机回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7ee;color:#183d32;font:16px/1.5 system-ui,"PingFang SC",sans-serif}
+main{width:min(1520px,94%);margin:clamp(14px,3.5vh,40px) auto}header,footer,.scene-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2{margin:0;font-family:"Songti SC",serif}h1{font-size:clamp(23px,2.6vw,40px)}h2{font-size:clamp(18px,1.6vw,25px)}a{color:#265d4e;text-underline-offset:5px}header a{text-decoration:none;font-size:15px}
+section{display:grid;grid-template-columns:minmax(0,1fr) clamp(245px,24vw,345px);gap:clamp(16px,2vw,32px);margin:22px 0}
+video{width:100%;aspect-ratio:16/9;display:block;border-radius:14px;background:#153b31}
+aside{display:grid;gap:6px;align-content:start}button{border:0;font:inherit;cursor:pointer;color:inherit;background:transparent}button:focus-visible{outline:3px solid #d39127;outline-offset:2px}
+.chapter{display:flex;align-items:center;gap:12px;text-align:left;padding:7px 10px;border-radius:12px;font-weight:650;font-size:clamp(15px,1.22vw,19px)}
+.art{width:clamp(75px,6.8vw,105px);aspect-ratio:1.5;flex:none;border-radius:8px;background-size:201% 201%}
+.chapter small{display:block;font:400 13px/1.8 system-ui;color:#607064}.chapter:hover,.step:hover{background:#ebe9d9}
+.chapter[aria-current=true]{background:#194f40;color:#fff9e7}.chapter[aria-current=true] small{color:#ffdfa2}
+.scene-head{margin:18px 0 12px}.scene-head span,footer{font-size:14px;color:#5a6c62}
+#scenes,footer nav{display:flex;flex-wrap:wrap;gap:8px}
+.step{display:flex;align-items:center;gap:7px;border:1px solid #ddd9c8;border-radius:9px;padding:9px 12px;font-size:14px}
+time{font:13px ui-monospace,monospace;opacity:.8}.step[aria-current=true]{background:#dbe9df;border-color:#65957a}.reward{color:#855117;background:#fff1cc}
+footer{border-top:1px solid #dedecf;padding:16px 0}footer nav{gap:18px}
+@media(max-width:830px){section{display:flex;flex-direction:column;margin:14px 0}aside{grid-template-columns:repeat(2,minmax(0,1fr))}.chapter{gap:7px;padding:6px;font-size:14px}.art{width:35%}.chapter small{font-size:11px}.step{font-size:13px;padding:7px}.scene-head{margin:12px 0 9px}header a{font-size:13px}video{border-radius:9px}}
+@media(max-width:380px){.chapter{font-size:12px}header{gap:5px}}
+</style></head>
+<body><main>
+<header><h1>黄砖路尽头 · 七关有声回放</h1><a href="../index.html">进入游戏 ↗</a></header>
+<section><article>
+<video controls muted playsinline preload="metadata" poster="poster.jpg" src="https://github.com/luoqing/oz-yellow-brick-road/releases/download/seven-chapters-v1/oz-playthrough.mp4"></video>
+<div class="scene-head"><h2 id="title"></h2><span>角色对白与音效 · 14:11　<button class="step" id="sound">开启声音</button></span></div>
+<nav id="scenes" aria-label="本关场景"></nav>
+</article><aside aria-label="选择章节"></aside></section>
+<footer><span>点插画选关，点星标看通关图。默认静音。</span><nav><a href="https://github.com/luoqing/oz-yellow-brick-road/releases/download/seven-chapters-v1/oz-trailer.mp4">下载宣传片</a><a href="https://github.com/luoqing/oz-yellow-brick-road/releases/download/seven-chapters-v1/oz-playthrough.mp4">下载完整试玩</a><label style="cursor:pointer;text-decoration:underline">选择本地录像<input hidden type="file" accept="video/mp4" id="local"></label></nav></footer>
+<p id="err" hidden>在线播放暂不可用。请下载完整试玩，再点“选择本地录像”打开 MP4。</p>
+</main><script>
+const chapters=[[0.0, "风起小屋", [12.69, "抱起托托"], [22.77, "追星星"], [48.23, "穿银鞋"], [74.06, "踩黄砖"], [91.14, "★ 点亮第一关"]], [100.837, "遇见朋友", [114.29, "托起稻草人"], [143.02, "循声找铁皮人"], [158.04, "给下巴上油"], [188.07, "邀请狮子"], [205.86, "★ 点亮第二关"]], [217.082, "峡谷与大河", [235.25, "狮子跃过深沟"], [263.12, "想出搭桥办法"], [283.37, "走过树桥"], [308.6, "扎木筏"], [322.35, "筏边撑篙"], [328.28, "白鹳救援"], [342.31, "★ 点亮第三关"]], [353.922, "红花田救援", [366.62, "抬起多萝西"], [393.67, "保护田鼠女王"], [418.51, "系好拉车绳"], [431.46, "拉走熟睡的狮子"], [437.56, "田鼠拉车"], [454.19, "★ 点亮第四关"]], [465.261, "女巫的银鞋", [486.66, "戴上眼镜"], [509.38, "找到银鞋"], [524.19, "水桶和女巫"], [540.55, "补好稻草人的衣袖"], [564.37, "★ 点亮第五关"]], [577.199, "翡翠城的秘密", [596.27, "揭开屏风"], [620.89, "送给铁皮人一颗心"], [647.22, "缝好气球"], [671.43, "坐上热气球"], [688.96, "寻找托托"], [703.65, "★ 点亮第六关"]], [717.47, "银鞋带我回家", [736.45, "走过瓷器镇"], [757.88, "召来飞猴"], [781.79, "和伙伴道别"], [823.96, "点一下银鞋回家"], [833.36, "★ 七关全亮"], [845.3, "欢迎回家"]]];
+const v=document.querySelector('video'),menu=document.querySelector('aside'),scenes=document.querySelector('#scenes');
+const local=document.querySelector('#local'),err=document.querySelector('#err');
+v.addEventListener('error',()=>err.hidden=false);
+err.hidden=!v.error;
+local.onchange=()=>{if(!local.files[0])return;if(v.src.startsWith('blob:'))URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(local.files[0]);err.hidden=true;sync(0)};
+const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':');
+function button(container,cls,t,html){
+ const b=document.createElement('button');b.className=cls;b.dataset.t=t;b.innerHTML=html;
+ b.onclick=()=>{v.currentTime=t;sync(t);v.play().catch(()=>{})};container.append(b);return b;
+}
+const buttons=chapters.map(([t,name],i)=>button(menu,'chapter',t,
+ '<span class="art" style="background-image:url(../assets/oz-chapters-'+(i>>2)+'.webp);background-position:'+(i%2*100)+'% '+(i%4>1?100:0)+'%"></span><span><small>第'+'一二三四五六七'[i]+'关　'+clock(t)+'</small>'+name+'</span>'));
+let current=-1;
+function sync(t){
+ const i=chapters.findLastIndex(([start])=>start<=t);
+ if(current!==i){
+  current=i;buttons.forEach((b,j)=>b.setAttribute('aria-current',j===i));
+  document.querySelector('#title').textContent=chapters[i][1];scenes.replaceChildren();
+  for(const [start,name] of chapters[i].slice(2))button(scenes,'step'+(name.startsWith('★')?' reward':''),start,'<time>'+clock(start)+'</time>'+name);
+ }
+ const active=Array.from(scenes.children).filter(b=>+b.dataset.t<=t).pop();
+ for(const b of scenes.children)b.setAttribute('aria-current',b===active);
+}
+const sound=document.querySelector('#sound');
+sound.onclick=()=>{v.muted=!v.muted;if(!v.muted){v.volume=1;v.play().catch(()=>{})}};
+v.onvolumechange=()=>sound.textContent=v.muted||!v.volume?'开启声音':'静音';v.muted=true;v.ontimeupdate=()=>sync(v.currentTime);sync(0);
+</script></body></html>
