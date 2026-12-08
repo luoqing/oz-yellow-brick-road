@@ -76,14 +76,13 @@ export function performGesture(actor,world,moving,dt,time){
   actor.pivot.position.y-=.255*crouch;
   actor.pivot.rotation.x=.38*crouch;
  }
- const reach=pickup?Math.min(1,progress*3.4)*(.80+.20*crouch):action&&((ch===0&&s===1)||(ch===1&&s===0)||(ch===3&&s===3))?progress:0;
+ const reach=pickup?Math.min(1,progress*3.4)*(.80+.20*crouch):action&&((ch===0&&s===1)||(ch===3&&s===3))?progress:0;
  const wave=action&&ch===6&&s===2&&world.gestureTime>0;
  const heel=action&&ch===6&&s===3?Math.sin(Math.PI*Math.min(1,world.gestureTime/.46)):0;
- const mouth=world.speakerName==='多萝西'?AudioBook.mouthOpening:0;
+ const mouth=world.speakingRole==='多萝西'?world.jawAmount:0;
  joints.neck.rotation.x=toward(joints.neck.rotation.x,lookDown?.19:lookUp?-.16:0);
  joints.neck.rotation.y=toward(joints.neck.rotation.y,action?(lookDown?-.16:wave?.25:.06*Math.sin(time*.8)):0);
  joints.neck.rotation.z=toward(joints.neck.rotation.z,0);
- joints.Jaw.scale.y=toward(joints.Jaw.scale.y,.055+2.15*mouth);
  joints.Jaw.position.z=.272+.012*mouth;
  joints.Jaw.position.y=-.045-.011*mouth;
  for(const [name,sign] of [['L',-1],['R',1]]){

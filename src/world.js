@@ -49,6 +49,32 @@ function wheeledCart(p,x,z){let g=group(p,x,0,z);let wheels=[];for(let i=0;i<5;i
  for(let s of [-1,1]){shape(g,'box','#bb915c',[s*.62,.67,0],[.08,.32,1.78]);for(let k of [-.56,.56]){let wheel=group(g,s*.70,.34,k);wheel.rotation.y=Math.PI/2;let tire=shape(wheel,'ring','#725033',[0,0,0],[.32,.32,.95]);for(let i=0;i<6;i++){let spoke=shape(wheel,'box','#ab8551',[0,0,0],[.034,.6,.06]);spoke.rotation.z=i*Math.PI/6}wheels.push(wheel)}}
  return {g,wheels}}
 function silverShoe(p,x,z){let g=group(p,x,0,z);for(let s of [-1,1]){shape(g,'egg','#dfdfcf',[s*.14,.11,0],[.116,.095,.23]);shape(g,'egg','#737d79',[s*.14,.181,-.062],[.078,.023,.094])}return g}
+function mouth(parent,y,z,width,opening,color='#43201b'){
+ const lip=shape(parent,'egg',color,[0,y,z],[width,.004,.012]);
+ lip.name='Speaking mouth';lip.castShadow=false;
+ return amount=>{lip.scale.y=.003+opening*amount;lip.position.y=y-.46*opening*amount;lip.scale.x=width*(1-.2*amount)};
+}
+function fairy(parent,north){
+ const g=group(parent),dress=north?'#89b7cd':'#ca8795',hair=north?'#ded3bf':'#ab592f';
+ const gold='#eed094',skin='#e6b38c';
+ shape(g,'cone',dress,[0,.55,0],[.84,1.1,.84]);
+ shape(g,'egg',dress,[0,.98,0],[.208,.31,.17]);
+ for(const side of [-1,1]){
+  shape(g,'egg',dress,[side*.227,.94,0],[.099,.232,.10]).rotation.z=side*.23;
+  shape(g,'egg',skin,[side*.28,.76,.06],[.067,.085,.07]);
+  shape(g,'egg',hair,[side*.204,1.35,-.082],[.104,.284,.155]);
+  shape(g,'egg','#37282b',[side*.087,1.43,.201],[.026,.038,.022]);
+  shape(g,'egg','#fff6df',[side*.087,1.44,.22],[.008,.01,.008]);
+ }
+ shape(g,'egg',hair,[0,1.48,-.05],[.273,.285,.24]);
+ shape(g,'egg',skin,[0,1.399,.017],[.236,.25,.193]);
+ shape(g,'egg',skin,[0,1.369,.212],[.03,.028,.022]);
+ shape(g,'pole',gold,[0,1.653,0],[.451,.061,.451]);
+ for(let n=0;n<9;n++)shape(g,'cone',gold,[.195*Math.sin(n*.698),1.74,.195*Math.cos(n*.698)],[.117,.164,.117]);
+ shape(g,'gem','#8fe1d7',[0,1.667,.226],[.042,.06,.03]);
+ beam(g,gold,V(.28,.46,.08),V(.32,1.38,.14),.014);shape(g,'gem','#ffeaad',[.32,1.42,.14],[.072,.105,.072]);
+ g.userData.speak=mouth(g,1.307,.203,.052,.035,'#8a3930');shadow(g,.82);return g;
+}
 function fieldMouse(parent,queen=false){
  const g=group(parent);g.userData.spot='小田鼠';
  shape(g,'egg','#887c82',[0,.13,-.035],[.14,.13,.21]);
@@ -64,7 +90,7 @@ function fieldMouse(parent,queen=false){
  }
  const tail=[V(0,.12,-.20),V(.046,.055,-.32),V(.14,.032,-.43),V(.24,.05,-.49)];
  for(let i=1;i<tail.length;i++)beam(g,'#b08879',tail[i-1],tail[i],.027-i*.005);
- if(queen){shape(g,'pole','#c4a157',[0,.318,.15],[.143,.052,.143]);for(let n=0;n<5;n++)shape(g,'cone','#e8c775',[.054*Math.cos(n*1.257),.368,.15+.054*Math.sin(n*1.257)],[.051,.093,.051])}
+ if(queen){g.userData.speak=mouth(g,.151,.252,.026,.019);shape(g,'pole','#c4a157',[0,.318,.15],[.143,.052,.143]);for(let n=0;n<5;n++)shape(g,'cone','#e8c775',[.054*Math.cos(n*1.257),.368,.15+.054*Math.sin(n*1.257)],[.051,.093,.051])}
  g.rotation.y=.42;return g
 }
 function showman(parent,x,z){
@@ -88,7 +114,7 @@ function showman(parent,x,z){
   shape(g,'egg','#e4d7bd',[side*.039,1.256,.184],[.062,.026,.034]);
  }
  beam(g,'#ad864b',V(-.023,1.341,.20),V(.023,1.341,.20),.012);
- shape(g,'egg',skin,[0,1.30,.195],[.052,.066,.061]);shape(g,'egg','#68483a',[0,1.218,.166],[.044,.012,.012]);
+ shape(g,'egg',skin,[0,1.30,.195],[.052,.066,.061]);g.userData.speak=mouth(g,1.218,.19,.051,.038);
  shape(g,'pole','#443e38',[0,1.515,-.024],[.55,.037,.50]);shape(g,'pole','#52473e',[0,1.597,-.024],[.37,.157,.355]);
  shape(g,'pole','#896d50',[0,1.55,-.024],[.38,.044,.365]);shadow(g,.85);return g
 }
@@ -174,6 +200,17 @@ class OzWorld{
  root.scale.setScalar([.89,.86,.93,.92,.94][i]);let sh=shadow(root,i===1?.64:i===4?1.38:.9);root.userData.spot=['多萝西','床底','稻草人','铁皮人','狮子'][i];this.friends[i]={root,pivot,skin,limbs,sh,liftingArms,eyelids};if(i===0){this.faceMeshes=prepareExpressions(skin);this.friends[i].joints=actorJoints(skin)}
  let mix=new T.AnimationMixer(skin);g.animations.forEach(cl=>mix.clipAction(cl).play());this.mixers.push(mix);skin.traverse(o=>{if(/pondering|careful_nod/.test(o.name))this.friends[i].head=o});
  const f=this.friends[i];if(f.head)f.headBase=f.head.rotation.clone();
+ if(i===2&&f.head)f.speak=mouth(f.head,-.066,.216,.083,.045);
+ if(i===3&&f.head)f.speak=mouth(f.head,.014,.192,.064,.043,'#21333c');
+ if(i===4){
+  let head;skin.traverse(part=>{if(/^Muzzle/.test(part.name))head=part.parent});
+  if(head){
+   const open=mouth(head,-.097,.373,.084,.059);
+   const chin=shape(head,'egg','#efcda4',[0,-.114,.309],[.10,.043,.068]);
+   f.speak=value=>{open(value);chin.position.y=-.114-.057*value};
+  }
+ }
+ if(i===0){f.basket=[];skin.traverse(n=>{if(/Basket|Wicker/.test(n.name))f.basket.push(n)})}
  });this.applyFootwear();this.place(true)});
  this.tick=this.tick.bind(this);this.raf=requestAnimationFrame(this.tick)}
  fit(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
@@ -201,7 +238,7 @@ class OzWorld{
    const outdoorEdge=!nearHouse&&py<this.country.height(px,pz)+3.2&&this.country.blocked(px,pz,.10);
    if(roomLimit||houseEdge||outdoorEdge){dest.copy(aim).addScaledVector(arm,Math.max(.065,(i-1)/steps));break}
   }
-  if(action&&!indoors&&dest.distanceTo(aim)<2.7){
+  if(!indoors&&dest.distanceTo(aim)<2.7){
    let best=dest.distanceTo(aim);const trial=V();
    for(const turn of [.6,-.6,1.15,-1.15,1.8,-1.8,Math.PI]){
     const yaw=cameraYaw+turn;let reach=0;
@@ -237,6 +274,10 @@ class OzWorld{
    const eye=focus.clone().add(V(-3.65,.68,2.95));
    eye.y=Math.max(eye.y,this.footing(eye.x,eye.z)+.85);
    this.camera.position.copy(eye);look.copy(focus);
+  }
+  if(this.chapter===1&&this.step===2&&!this.sceneryOnly&&this.pos.distanceTo(this.mark)<3){
+   this.camera.position.set(3.4,1.68,this.country.offset-119.8);
+   look.set(-.57,1,this.country.offset-121.05);
   }
   if(this.chapter===2&&this.step===2&&!this.sceneryOnly){
    const distance=clamp(this.country.offset-this.pos.z-2,232,246),bank=this.country.offset-distance,span=this.camera.aspect<1.1?12:8.2;
@@ -312,11 +353,12 @@ class OzWorld{
  isNear(){return Math.hypot(this.pos.x-this.mark.x,this.pos.z-this.mark.z)<(this.chapter===0&&this.step===0?.52:1.55)&&clearWalk((x,z)=>this.country.blocked(x,z,.05),this.pos,this.mark)}
  interact(){const other=this.mode==='walk'&&!this.isNear()&&this.nearbyEncounter();if(other){this.cb.encounter?.(...other.userData.encounter);return true}if(this.mode==='walk'&&this.isNear()&&!this.busy){this.busy=true;this.target=null;this.pos.y=this.footing(this.pos.x,this.pos.z);this.cb.arrive();return true}return false}
  load(c,s){this.chapter=c;this.gestureTime=0;this.puppyStart=null;this.collected=0;this.lastStep=0;this.age=0;this.setWalk(s,true)}
- setWalk(s,initial=false){this.cottage.position.y=.05;this.cottage.rotation.z=0;this.party.position.y=0;this.brickRun=null;this.pickup=null;this.shoeTime=null;this.landing=null;this.step=s;this.lionLeap=null;this.heardTin=false;this.nextCreak=0;this.busy=false;this.mode='walk';this.stage.visible=true;this.floor.visible=true;this.party.visible=true;this.props.visible=true;this.rail=null;this.target=null;this.keys.clear();this.destination=null;this.route=[];this.walkingTo=null;this.height=0;this.speedY=0;this.pos.y=0;
+ setWalk(s,initial=false){this.cottage.position.y=.05;this.cottage.rotation.z=0;this.party.position.y=0;this.brickRun=null;this.pickup=null;this.shoeTime=null;this.landing=null;this.step=s;this.lionLeap=null;this.strawLift=null;this.searchTin=null;this.heardTin=false;this.nextCreak=0;this.busy=false;this.mode='walk';this.stage.visible=true;this.floor.visible=true;this.party.visible=true;this.props.visible=true;this.rail=null;this.target=null;this.keys.clear();this.destination=null;this.route=[];this.walkingTo=null;this.height=0;this.speedY=0;this.pos.y=0;
  const key=rooms[this.chapter][s];this.amount=0;const [x,z]=routes[this.chapter][s];this.mark=V(x,0,z);
  const previous=this.country.offset, next=stopDistance(this.chapter,s)+z;this.country.offset=next;
  if(this.chapter===1&&s===0)this.mark.x=roadX(next-z)+3.78;
  if(this.chapter===3&&s===3)this.mark.set(1.75,0,next-331.5);
+ if(this.chapter===1&&s===1)this.mark.set(-.24,0,next-116.8);
  if(this.chapter===1&&s===2)this.mark.set(routes[1][1][0],0,next-stopDistance(1,1));
  if(this.chapter===0&&s===3)this.mark.x=roadX(next-z);
  if(!initial&&this.chapter===0&&s===2&&this.rideKind==='flight'){this.pos.set(-.85,.17,this.country.offset-8.7);this.angle=.12;this.rideKind=null;this.place(true)}
@@ -327,7 +369,7 @@ class OzWorld{
  this.crystal=waystar(this.marker);this.crystal.position.y=.77;this.buildProps();this.persistentProps();this.settle(this.mark);this.marker.position.x=this.mark.x;this.marker.position.z=this.mark.z;this.mark.y=this.footing(this.mark.x,this.mark.z);this.marker.position.y=this.mark.y+.035;
  this.tokens=[];
  if(this.chapter===6&&s===0){for(let [ox,oz] of [[1.4,-1.9],[-1.85,-.30],[.22,-.65]]){chinaCup(this.props,ox,oz);this.cups.push(V(ox,0,oz))}}
- this.applyFootwear();this.place(initial);this.follow(0,true)}
+ this.applyFootwear();this.place(initial);if(this.friends[0])for(const part of this.friends[0].basket)part.visible=true;this.follow(0,true)}
  persistentProps(){
   if(!this.worldProps){
    this.worldProps=group(this.scene);this.worldPropSets=[];
@@ -349,7 +391,7 @@ class OzWorld{
   for(const entry of this.worldPropSets||[])if(entry.root.visible)candidates.push(...entry.root.children.map(child=>{child.userData.encounter=entry.root.userData.encounter;return child}));
   return candidates.map(root=>{const at=root.getWorldPosition(V());return {root,d:Math.hypot(at.x-this.pos.x,at.z-this.pos.z)}}).filter(e=>e.d<2.5).sort((a,b)=>a.d-b.d)[0]?.root;
  }
- buildProps(){this.lionAwake=false;this.screen=null;this.shutters=[];this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
+ buildProps(){this.fairy=null;this.showman=null;this.lionAwake=false;this.screen=null;this.shutters=[];this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
  if(c===1&&s===2){
   const x=routes[1][1][0]+1.35,z=this.country.offset-stopDistance(1,1);
   const bug=this.ladybug=group(this.props);bug.visible=false;
@@ -395,6 +437,10 @@ class OzWorld{
 
   }
  }
+ if((c===0||c===6)&&s===2){
+  const x=this.mark.x+1.25,z=this.mark.z-.95;this.fairy=fairy(this.props,c===0);
+  this.fairy.position.set(x,this.footing(x,z),z);this.fairy.rotation.y=-.69;
+ }
  if(c===4&&s===2){this.witch=westernWitch(this.props);this.witch.position.z=this.mark.z-.28;shadow(this.witch,1.22)}
  if(c===4&&s===1||c===0&&s===2||c===6&&s===3){this.shoes=silverShoe(this.props,this.mark.x+.62,this.mark.z-.52);this.shoes.userData.spot='银鞋'}
  if(this.witch){
@@ -419,8 +465,11 @@ class OzWorld{
   }
   this.showman=showman(this.props,x+(s===1?.92:.10),z-.48);this.showman.position.y=this.footing(this.showman.position.x,this.showman.position.z);this.showman.rotation.y=-.35;
  }
+ if(c===5&&s===2){
+  const x=this.mark.x-.95,z=this.mark.z-1.24;this.showman=showman(this.props,x,z);this.showman.position.y=this.footing(x,z);this.showman.rotation.y=.54;
+ }
  if(c===5&&s>=2){let balloon=this.plazaBalloon=departingBalloon(this.props);balloon.position.copy(this.mark).add(V(2,0,-1.3));balloon.position.y=this.footing(balloon.position.x,balloon.position.z);balloon.scale.setScalar(1.32)}
- if(c===1&&s===0){let p=group(this.props,this.mark.x+.85,0,this.mark.z-.54);p.position.y=this.footing(p.position.x,p.position.z);shape(p,'pole','#88704d',[0,.97,0],[.12,1.95,.12]);shape(p,'box','#a98856',[0,1.46,0],[1.1,.09,.12])}}
+ if(c===1&&s===0){let p=group(this.props,this.mark.x+1.05,0,this.mark.z-.71);p.rotation.y=-.72;p.position.y=this.footing(p.position.x,p.position.z);shape(p,'pole','#88704d',[0,.97,0],[.12,1.95,.12]);shape(p,'box','#a98856',[0,1.46,0],[1.1,.09,.12])}}
  boardBalloon(onLand){
   if(!this.plazaBalloon||this.balloonFlight)return false;
   const g=this.plazaBalloon;
@@ -466,7 +515,7 @@ class OzWorld{
  }
  place(snap){if(snap)this.settle(this.pos);let c=this.chapter,s=this.step;this.friends.forEach((f,i)=>{f.sh.visible=true;let recruited=i===0||i===1&&(c>0||s>0)||c>=2||c===1&&s>=(i===2?1:i===3?3:4);
  let npc=i===1&&c===0&&s===0||i>=2&&!recruited;
- delete f.root.userData.encounter;f.path=null;f.repath=0;f.npc=npc;for(const joint of f.liftingArms)joint.rotation.set(0,0,0);for(const [eye,h] of f.eyelids)eye.scale.y=h;f.root.scale.setScalar([.89,.86,.93,.92,.94][i]);f.root.visible=this.fieldWalk?i<=1:recruited||npc;if(c===5&&s===3&&i===1)f.root.visible=!!this.encore;f.napping=c===3&&i===4&&(s>0||this.mode==='action');
+ delete f.root.userData.encounter;f.path=null;f.repath=0;f.npc=npc;for(const joint of f.liftingArms)joint.rotation.set(0,0,0);for(const [part,base] of f.limbs)part.position.x=base.x;for(const [eye,h] of f.eyelids)eye.scale.y=h;f.root.scale.setScalar([.89,.86,.93,.92,.94][i]);f.root.visible=this.fieldWalk?i<=1:recruited||npc;if(c===5&&s===3&&i===1)f.root.visible=!!this.encore;f.napping=c===3&&i===4&&(s>0||this.mode==='action');
  if(i===3&&!this.sceneryOnly&&(c===0||c===1&&s<2))f.root.visible=false;
  if(c===4&&i>=2&&s>0)f.root.visible=s===3&&i===2;
  if(f.head&&f.headBase)f.head.rotation.copy(f.headBase);
@@ -582,15 +631,77 @@ class OzWorld{
  pickUpToto(onDone){
   this.pickup={time:0,from:this.pos.clone(),onDone};this.amount=0;
  }
+ helpScarecrow(dt){
+  const lift=this.strawLift,t=lift.time+=dt,S=T.MathUtils.smoothstep;
+  const [girl,dog,straw]=this.friends,face=V(-.66,0,.751);
+  const reach=S(t,.36,1.10)-S(t,2.85,3.52),off=S(t,1.23,2.58),back=S(t,2.82,4.1);
+  const at=straw.root.position.copy(lift.pole).addScaledVector(face,.46*off);
+  at.y=this.footing(at.x,at.z)+.24*(1-S(t,1.82,2.61))+.115*Math.sin(Math.PI*S(t,1.18,2.56));
+  straw.sh.visible=t>2.5;straw.root.rotation.y=-.72;straw.pivot.rotation.set(.055*reach,0,.035*Math.sin(t*5)*reach);
+  straw.liftingArms[1].rotation.z=-1.65*S(t,0,.7);
+  const stand=at.clone().addScaledVector(face,.51+.88*back);
+  this.pos.lerpVectors(lift.from,stand,S(t,0,.94));this.pos.y=this.footing(this.pos.x,this.pos.z);
+  this.heading=Math.PI-.72;girl.root.position.copy(this.pos);girl.root.rotation.y=this.heading;
+  girl.pivot.rotation.x=.055*reach;
+  for(const part of girl.basket)part.visible=reach<.08;
+  for(const [suffix,side] of [['L',-1],['R',1]]){
+   const arm=girl.joints['Shoulder'+suffix],hand=girl.joints['Wrist'+suffix];
+   const contact=straw.root.localToWorld(V(-side*.29,1.20,.11+.06*reach));
+   const direction=arm.parent.worldToLocal(contact).sub(arm.position).normalize();
+   const q=new T.Quaternion().setFromUnitVectors(hand.position.clone().normalize(),direction);
+   arm.quaternion.identity().slerp(q,reach);
+   girl.joints['Hip'+suffix].rotation.x=side*.36*Math.sin(t*9)*(1-S(t,.7,1)+Math.sin(Math.PI*back));
+  }
+  const focus=at.clone().lerp(this.pos,.42);focus.y=this.pos.y+1.04;
+  const k=Math.max(1,1/this.camera.aspect);
+  this.camera.position.copy(focus).add(V(-2.95*k,.52,-1.74*k));this.camera.lookAt(focus);
+ }
+ carryAcross(dt){
+  // Three rides, two empty returns. Only the lion and the current riders leave a bank.
+  const leap=this.lionLeap,t=leap.time+=dt,S=T.MathUtils.smoothstep,mix=T.MathUtils.lerp;
+  const [girl,dog,straw,tin,lion]=this.friends,x=leap.start.x;
+  const near=Math.max(leap.start.z,this.country.offset-194.55),far=this.country.offset-203.25;
+  const leg=Math.min(4,Math.floor(t/2)),phase=t-2*leg,returning=leg%2===1;
+  const u=S(phase,.34,1.62),arc=Math.sin(Math.PI*u),p=returning?1-u:u;
+  const z=mix(near,far,p),y=mix(this.footing(x,near),this.footing(x,far),p)+1.62*arc;
+  lion.root.position.set(x,y,z);lion.sh.visible=arc<.01;
+  lion.root.rotation.y=Math.PI*(returning?1-S(phase,0,.32):leg?S(phase,0,.32):1);
+  lion.pivot.rotation.set(-.17*Math.sin(2*Math.PI*u),0,0);
+  for(const [part,base,rot] of lion.limbs){
+   const side=Math.sign(base.z);part.rotation.x=rot.x-side*.57*arc;
+   part.position.z=base.z+side*.16*arc;part.position.y=base.y+.13*arc;
+  }
+  for(const [f,trip,dx,dz,seat] of [[girl,0,-.92,-1.3,.55],[dog,0,.08,-1.56,1.13],[straw,2,1.38,-.72,.63],[tin,4,-1.57,.35,.67]]){
+   const local=t-trip*2,board=S(local,0,.34),leave=S(local,1.62,1.99),ride=board-leave;
+   const bankZ=local<1?near+.55:far+dz,bankX=x+dx;
+   f.root.position.set(bankX,this.footing(bankX,bankZ),bankZ).lerp(V(x+(f===dog?.16:0),y+seat,z+(f===dog?-.16:.24)),ride);
+   f.root.position.y+=.16*Math.sin(Math.PI*ride);
+   f.root.rotation.y=Math.PI*(1-leave)+leave*(dx<0?.92:-.92);f.sh.visible=ride<.06;
+   f.pivot.rotation.x=.16*ride;
+   if(f===dog)f.root.scale.setScalar(.86-.28*ride);
+   if(f===girl)for(const side of ['L','R']){
+    girl.joints['Hip'+side].rotation.set(-.78*ride,0,(side==='L'?-.72:.72)*ride);
+    girl.joints['Ankle'+side].rotation.x=.48*ride;girl.joints['Shoulder'+side].rotation.x=-1.1*ride;
+   }
+   if(f===straw||f===tin)for(const [part,base,rot] of f.limbs){
+    part.position.x=base.x+Math.sign(base.x)*.22*ride;part.position.y=base.y+.11*ride;part.position.z=base.z+.14*ride;part.rotation.x=rot.x-.35*ride;
+   }
+  }
+  this.pos.copy(girl.root.position);leap.landed=t>=10;
+  if(leap.landed)this.pos.y=this.footing(this.pos.x,this.pos.z);
+  const wide=Math.max(1,1.48/this.camera.aspect),center=(near+far)/2;
+  this.camera.position.set(x+10.4*wide,4.35*wide,center+1.45);
+  this.camera.lookAt(x,1.07+.46*arc,center+.23*(z-center));
+ }
  interactProgress(t){let c=this.chapter,s=this.step;this.amount=t;
  if(c===0&&s===1&&this.friends[1]&&!this.puppyStart)this.puppyStart=this.friends[1].root.position.clone();
  if(c===2&&s===0){const lion=this.friends[4];if(lion)lion.pivot.rotation.z=.025*Math.sin(t*35)*(1-t)}
- if(c===1&&s===0&&this.friends[2]){const straw=this.friends[2].root.position;straw.y=this.footing(straw.x,straw.z)+.24+.42*Math.sin(t*Math.PI)-.18*t}
  if(c===3&&s===3&&this.cart){this.cart.position.set(1.75-1.7*t,0,this.country.offset-333+2.70*t);this.cart.position.y=this.footing(this.cart.position.x,this.cart.position.z);this.wheels.forEach(w=>w.rotation.z=t*8.5)}
  if(c===0&&s===1){this.angle=.035*Math.sin(t*24);this.camDelta.y=.12*Math.sin(t*23)}}
- effect(){let c=this.chapter,s=this.step;if(c===2&&s===0)this.lionLeap={time:0,start:this.pos.clone()};if(c===3&&s<=1)this.rescue={time:0,origin:this.friends[0].root.position.clone(),mouse:this.mice[0]?.position.clone()};
+ effect(){let c=this.chapter,s=this.step;if(c===2&&s===0)this.lionLeap={time:0,start:this.mark.clone()};if(c===3&&s<=1)this.rescue={time:0,origin:this.friends[0].root.position.clone(),mouse:this.mice[0]?.position.clone()};
+ if(c===1&&s===0&&this.friends[2])this.strawLift={time:0,from:this.pos.clone(),pole:this.friends[2].root.position.clone()};
  if(c===1&&s===1&&this.friends[3]){
-  this.friends[3].root.visible=true;this.heardTin=true;AudioBook.jointCreak(-.35);
+  this.searchTin={time:0,from:this.pos.clone()};AudioBook.jointCreak(-.35);
  }
  if(c===1&&s===2&&this.ladybug)this.watchBug=.001;
  if(c===4&&s===3)for(const i of [3,4]){
@@ -662,7 +773,7 @@ class OzWorld{
  if(air)this.camera.lookAt(0,1.28,-4);this.renderer.render(this.scene,this.camera)}
  crossing(x,z){
   const d=this.country.offset-z;
-  if(Math.abs(d-198)<1.65)return 'gap';
+  if(Math.abs(d-198)<2.3)return 'gap';
   if(d>262&&d<286)return creekDistance(x,d)<3.45?'water':'';
   if(d<226||d>252)return '';
   if(d>=234.25&&d<=244.1&&this.bridge&&Math.abs(this.bridge.rotation.x)<.12&&Math.abs(x-(-1.55+.203*(d-234.25)))<.69)return 'bridge';
@@ -691,7 +802,7 @@ class OzWorld{
    while(f.path?.length&&Math.hypot(f.path[0].x-pos.x,f.path[0].z-pos.z)<.11)f.path.shift();
    point=f.path?.[0]||pos;
   }else{f.path=null;f.repath=0}
-  const x=point.x-pos.x,z=point.z-pos.z,fraction=Math.min(1,dt*7/(Math.hypot(x,z)||1));
+  const x=point.x-pos.x,z=point.z-pos.z,fraction=Math.min(1,dt*7*Math.max(1,this.walkSpeed||1)/(Math.hypot(x,z)||1));
   walkStep(blocked,pos,{x:pos.x+x*fraction,z:pos.z+z*fraction});pos.y=this.footing(pos.x,pos.z);
   return Math.hypot(pos.x-oldX,pos.z-oldZ)>.005;
  }
@@ -719,7 +830,18 @@ class OzWorld{
  e.preventDefault();if(e.type==='keydown')this.keys.add(e.code);else this.keys.delete(e.code);return}
  if(this.paused||(this.mode!=='walk'&&!this.brickRun)||!this.host.isConnected)return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)){if(e.code==='Space'&&document.activeElement?.tagName==='BUTTON')return;e.preventDefault();if(e.type==='keydown'){if(e.code==='Space')this.jump();this.keys.add(e.code)}else this.keys.delete(e.code)}};
  window.addEventListener('keydown',key,{signal});window.addEventListener('keyup',key,{signal});window.addEventListener('blur',()=>this.keys.clear(),{signal})}
- tick(now){this.raf=requestAnimationFrame(this.tick);let dt=Math.min(.065,(now-this.frameTime)/1000);this.frameTime=now;if(this.paused||document.hidden||!this.host.isConnected||!this.key)return;if(this.landing){this.landingTick(dt);return}if(this.balloonFlight){this.balloonTick(dt);return}if(this.mode==='ride'){this.rideTick(dt);return}this.angle+=dt*1.65*(Number(this.keys.has('KeyR'))-Number(this.keys.has('KeyQ')));if(this.tourOrbit>0){const step=Math.min(this.tourOrbit,dt*.71);this.angle+=step;this.tourOrbit-=step;if(!this.tourOrbit)this.onOrbitEnd?.()}
+ speakPose(){
+  const actor=AudioBook.speaker,amount=AudioBook.mouthOpening;
+  this.speakingRole=actor;this.jawAmount=amount;
+  const girl=this.friends[0];if(girl?.joints)girl.joints.Jaw.scale.y=.055+(actor==='多萝西'?2.15*amount:0);
+  const jaw=role=>role===actor?amount:0;
+  for(const [i,f] of this.friends.entries())f.speak?.(jaw(['多萝西','','稻草人','铁皮人','胆小狮'][i]));
+  this.mice?.[0]?.userData.speak?.(jaw('田鼠女王'));
+  this.showman?.userData.speak?.(jaw('奥兹'));
+  this.fairy?.userData.speak?.(jaw(this.chapter===0?'北方善女巫':'格琳达'));
+  this.witch?.userData.pose(this.elapsed,jaw('西方女巫'),this.melting?1:0);
+ }
+ tick(now){this.raf=requestAnimationFrame(this.tick);let dt=Math.min(.065,(now-this.frameTime)/1000);this.frameTime=now;if(this.paused||document.hidden||!this.host.isConnected||!this.key)return;this.speakPose();if(this.landing){this.landingTick(dt);return}if(this.balloonFlight){this.balloonTick(dt);return}if(this.mode==='ride'){this.rideTick(dt);return}this.angle+=dt*1.65*(Number(this.keys.has('KeyR'))-Number(this.keys.has('KeyQ')));if(this.tourOrbit>0){const step=Math.min(this.tourOrbit,dt*.71);this.angle+=step;this.tourOrbit-=step;if(!this.tourOrbit)this.onOrbitEnd?.()}
  this.gestureTime=Math.max(0,(this.gestureTime||0)-dt);this.elapsed+=dt;let t=this.elapsed,walk=this.mode==='walk',motion=false;
  if(walk){let dir=V((this.keys.has('KeyD')||this.keys.has('ArrowRight')?1:0)-(this.keys.has('KeyA')||this.keys.has('ArrowLeft')?1:0),0,(this.keys.has('KeyS')||this.keys.has('ArrowDown')?1:0)-(this.keys.has('KeyW')||this.keys.has('ArrowUp')?1:0));
  if(dir.lengthSq()){dir.applyAxisAngle(V(0,1,0),this.angle);this.target=this.destination=null;this.autoApproach=false}
@@ -731,7 +853,7 @@ class OzWorld{
   if(this.target)dir.set(this.target.x-this.pos.x,0,this.target.z-this.pos.z);
  }
  if(dir.lengthSq()){
-  const step=Math.min(this.target?dir.length():Infinity,dt*(this.autoApproach?Math.min(5.8,3.7+this.pos.distanceTo(this.mark)*.014):3.45));
+  const step=Math.min(this.target?dir.length():Infinity,dt*(this.walkSpeed||1)*(this.autoApproach?Math.min(5.8,3.7+this.pos.distanceTo(this.mark)*.014):3.45));
   dir.normalize();const n=this.pos.clone().addScaledVector(dir,step);
   const cup=this.cups.find(o=>Math.hypot(n.x-o.x,n.z-o.z)<.46);
   if(cup&&this.height<.22){if(this.target)this.jump();else this.cb.obstacle()}
@@ -743,16 +865,19 @@ class OzWorld{
     this.stalledFor=remaining<Math.hypot(this.target.x-dx,this.target.z-dz)-.001?0:this.stalledFor+dt;
     if(this.stalledFor>.35)this.setDestination(this.destination);
    }
-   if(motion&&t-this.lastStep>.38&&this.height===0){this.lastStep=t;AudioBook.footstep(this.crossing(this.pos.x,this.pos.z)==='bridge'?'wood':this.country.groundType(this.pos.x,this.pos.z))}}
+   if(motion&&t-this.lastStep>.38/(this.walkSpeed||1)&&this.height===0){this.lastStep=t;AudioBook.footstep(this.crossing(this.pos.x,this.pos.z)==='bridge'?'wood':this.country.groundType(this.pos.x,this.pos.z))}}
  }
  this.height=Math.max(0,this.height+this.speedY*dt);this.speedY=this.height?this.speedY-11.4*dt:0;const base=this.footing(this.pos.x,this.pos.z);
  this.pos.y=this.height+base;
  const near=this.isNear();this.crystal.visible=!near;this.crystal.position.y=.77+.022*Math.sin(t*2.0);
  sizeWaystar(this.crystal,this.camera,this.host.clientHeight,32,t);
  const distance=this.pos.distanceTo(this.mark);
- if(this.chapter===1&&this.step===1&&!this.sceneryOnly&&t>this.nextCreak&&distance<16&&this.friends[3]&&AudioBook.ready&&!AudioBook.speaking){
+ if(this.chapter===1&&this.step===1&&!this.sceneryOnly&&t>this.nextCreak&&distance<48&&this.friends[3]){
   const source=this.friends[3].root.getWorldPosition(V()).project(this.camera);
-  AudioBook.jointCreak(clamp(source.x,-.85,.85));this.heardTin=true;this.nextCreak=t+2.6;
+  AudioBook.jointCreak(clamp(source.x,-.85,.85),1-.55*clamp(distance/38,0,1));this.heardTin=true;this.nextCreak=t+2.65;
+ }
+ if(this.chapter===1&&this.step===1&&this.heardTin){
+  const pulse=(t-this.nextCreak+2.65);this.crystal.position.y+=.14*Math.max(0,1-pulse)*Math.abs(Math.sin(pulse*6));
  }
  this.cb.navigation?.(distance,near);
  if(this.autoApproach&&near){this.autoApproach=false;this.target=this.destination=null;this.route=[]}}
@@ -780,6 +905,15 @@ class OzWorld{
   const delta=this.actionMove.clone().sub(this.pos);delta.y=0;const distance=delta.length();
   if(distance>.01){this.pos.addScaledVector(delta,Math.min(1,dt*3.2/distance));this.heading=Math.atan2(delta.x,delta.z);motion=true}
   this.pos.y=this.footing(this.pos.x,this.pos.z);
+ }
+ else if(this.searchTin){
+  const a=this.searchTin;a.time+=dt;
+  const z=this.country.offset,turn=V(.48,0,z-119.9),end=V(-.66,0,z-120.44),last=this.pos.clone();
+  if(a.time<2.2)this.pos.lerpVectors(a.from,turn,T.MathUtils.smoothstep(a.time,0,2.2));
+  else this.pos.lerpVectors(turn,end,T.MathUtils.smoothstep(a.time,2.2,3.35));
+  this.pos.y=this.footing(this.pos.x,this.pos.z);motion=this.pos.distanceTo(last)>.001;
+  if(motion)this.heading=Math.atan2(this.pos.x-last.x,this.pos.z-last.z);
+  if(a.time>3.35){a.done=true;this.heading=-2.72}
  }
  else if(this.actionMove){this.pos.lerp(this.actionMove,ease(6,dt));motion=this.actionMove.distanceTo(this.pos)>.1}
  this.friends.forEach((f,i)=>{if(!f.root.visible)return;let dest=this.pos.clone().add(this.offset(i));if(i)dest.y=this.country.height(dest.x,dest.z);
@@ -831,12 +965,12 @@ class OzWorld{
  this.separateParty();if(this.cart)this.updateRopes();
  if(this.openScreen)this.shutters.forEach((leaf,i)=>leaf.rotation.y+=(-1.17+(i-1)*.23-leaf.rotation.y)*ease(2.2,dt));
  this.mixers.forEach(m=>m.update(dt));
- for(const [i,f] of this.friends.entries())if(f.head){const talking=this.speakerName===['多萝西','托托','稻草人','铁皮人','胆小狮'][i]&&(AudioBook.speaking||this.mode==='action');
+ for(const [i,f] of this.friends.entries())if(f.head){const talking=this.speakingRole===['多萝西','托托','稻草人','铁皮人','胆小狮'][i];
   f.head.rotation.x=f.headBase.x+(talking?.045*Math.sin(t*4):.012*Math.sin(t));
   f.head.rotation.z=f.headBase.z+(talking?.035*Math.sin(t*2.3):0);
  }
  if(this.faceMeshes)performExpression(this.faceMeshes,this.chapter,this.step,this.mode,t,dt);if(this.bridgeMoving&&this.bridge)this.bridge.rotation.x+=(-.03-this.bridge.rotation.x)*ease(5,dt);
- if(this.witch)this.witch.userData.pose(t,this.mode==='action'&&AudioBook.speaking,this.melting?1:0);
+
  if(this.witch&&this.melting)this.witch.scale.y=Math.max(.035,this.witch.scale.y-dt*.88);
  if(this.splash)for(const o of this.splash.children){o.position.addScaledVector(o.userData.v,dt);o.userData.v.y-=dt*8;o.visible=o.position.y>.012}
  if(this.motes){this.motes.position.x=Math.sin(t*.23)*.28;this.motes.position.y=Math.sin(t*.31)*.15}
@@ -857,30 +991,16 @@ class OzWorld{
   if(straw.head){straw.head.rotation.y=straw.headBase.y-.36*look;straw.head.rotation.x-=.18*look}
   const arm=straw.liftingArms[0];if(arm)arm.rotation.x=-.8-.4*look;
  }
- if(this.lionLeap){
-  const leap=this.lionLeap;leap.time+=dt;const u=T.MathUtils.smoothstep(leap.time,.65,2.8),z=leap.start.z-8*u,x=leap.start.x;
-  const y=T.MathUtils.lerp(leap.start.y,this.footing(x,leap.start.z-8),u)+Math.sin(Math.PI*u)*1.55,lion=this.friends[4],girl=this.friends[0],dog=this.friends[1];
-  if(leap.time>3&&!leap.landed){leap.landed=true;this.pos.set(x,this.footing(x,z),z)}
-  lion.root.position.set(x,y,z);lion.root.rotation.y=Math.PI;lion.pivot.rotation.z=0;
-  girl.root.position.set(x,y+.55,z+.23);girl.root.rotation.y=Math.PI;girl.pivot.rotation.x=.16;
-  for(const side of ['L','R']){
-   girl.joints['Hip'+side].rotation.set(-.78,0,side==='L'?-.72:.72);
-   girl.joints['Ankle'+side].rotation.x=.48;
-   girl.joints['Shoulder'+side].rotation.x=-1.1;
-  }
-  girl.sh.visible=false;dog.sh.visible=false;
-  dog.root.position.set(x+.18,y+1.14,z-.17);dog.root.rotation.y=Math.PI;dog.root.scale.setScalar(.58);
-  for(const [i,delay] of [[2,.74],[3,1.40]]){const f=this.friends[i],v=T.MathUtils.smoothstep(leap.time,.65+delay,2.64+delay);f.root.rotation.y=Math.PI;f.root.position.set(x+(i===2?-1.24:1.24),T.MathUtils.lerp(leap.start.y,this.footing(x,leap.start.z-8),v)+Math.sin(Math.PI*v)*.75,leap.start.z-(i===2?9.2:6.55)*v)}
-  const arc=Math.sin(Math.PI*u);
-  lion.pivot.rotation.x=-.13*Math.sin(2*Math.PI*u);
-  for(const [part,base,rot] of lion.limbs){
-   const forward=base.z>0?1:-1;
-   part.rotation.x=rot.x-forward*.57*arc;
-   part.position.z=base.z+forward*.16*arc;
-   part.position.y=base.y+.13*arc;
-  }
-  this.camera.position.set(x+7.8,3.65,z-2.65);this.camera.lookAt(x,y+.8,z+.8);
+ if(this.strawLift)this.helpScarecrow(dt);
+ if(this.searchTin){
+  const a=this.searchTin,z=this.country.offset,u=T.MathUtils.smoothstep(a.time,.15,3.55);
+  // Start behind the trunk, then follow Dorothy around its right side.
+  const eye=V(.08+3.32*u,1.68,z-113.4-6.4*u);
+  this.camera.position.copy(eye);this.camera.lookAt(-.45-.12*u,1,z-117.9-3.15*u);
+  this.friends[3].root.visible=true;
+  if(!a.rang&&a.time>1.8){a.rang=true;AudioBook.jointCreak(-.45)}
  }
+ if(this.lionLeap)this.carryAcross(dt);
  if(this.wildcat&&this.chapter===3&&this.step===1&&this.mode==='action'){
   this.mouseThreat+=dt;const t=this.mouseThreat,f=this.friends[3];
   const x=this.mark.x+.75,z=this.mark.z+.1;

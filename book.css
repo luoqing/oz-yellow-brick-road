@@ -228,3 +228,12 @@ body:has(.chapter-rest) .bar{display:none}
 @media(max-width:480px){.trail-controls{gap:5px}.trail-controls #trailMap,.trail-controls #toMark{font-size:13px;padding:0 10px}.playing .play:not(.scenic) .playhead{left:12px;max-width:calc(100vw - 112px)}}
 .playing #tools .card.done:not([hidden]){opacity:.68}
 .playing #tools .card.done:after{content:'✓';position:absolute;top:-6px;right:-6px;border:2px solid #fffbe5;border-radius:50%;width:22px;line-height:22px;font-weight:700;background:#19634d;color:#fff}
+
+.pace{display:none}.playing .pace{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#fff4dc;font-size:14px;padding:6px 4px}
+.playing .pace select{background:#fff9e9;color:#174538;border:0;border-radius:8px;font:inherit;padding:7px 3px}
+.playing.options-open .topactions{width:164px;max-height:calc(100dvh - 65px);overflow-y:auto}
+.rest-6{background:radial-gradient(ellipse at 22% 50%,#ffdeb6,transparent 62%),#fff8e9}
+.rest-6 .rest-inner{width:min(100%,1120px);grid-template-columns:1.15fr 1fr;gap:clamp(24px,5vw,76px)}
+.rest-6 .memory-object img{border-radius:48% 48% 16px 16px;object-fit:cover;aspect-ratio:1;max-height:none;box-shadow:0 14px 45px #96542430}
+.rest-6 .memory-object{max-width:76svh;margin:auto}
+@media(max-width:620px) and (orientation:portrait){.rest-6 .rest-inner{grid-template-columns:1fr;gap:22px}.rest-6 .memory-object img{height:auto;width:min(76vw,43svh)}}

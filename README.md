@@ -16,7 +16,7 @@
 python3 -m http.server 8827 --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8827/ 。可用方向键或点击「到地标处」移动，抵达后按 E 或点互动按钮。
+打开 http://127.0.0.1:8827/ 。可用方向键或点击「到地标处」移动，抵达后按 E 或点互动按钮。右上角菜单可选慢走、正常或快走，选择会保存在本机。
 
 ## 修改与验证
 
@@ -31,7 +31,7 @@ npm start
 
 - 修改三维场景请从 `src/world.js` 及其依赖模块入手。执行构建后，将生成的 `world.js` 一并提交。
 - 剧情和任务在 `story.js`，交互与界面在 `book.js` 和 `book.css`。
-- 音频播放在 `audio.js`，已生成的对白在 `assets/voice/`。更换配音时请勿提交 API 密钥。
+- 音频播放在 `audio.js`，已生成的对白在 `assets/voice/`。播放时从实际解码的音频计算嘴巴开合程度。增删台词或更换说话人后，运行 `python3 src/voice/build_mouth_envelopes.py` 更新 `voice-mouth.js` 中的角色对应表。请勿提交 API 密钥。
 - 执行 `npm run offline` 会在仓库上一级写入或替换 `黄砖路尽头.html`。
 - 素材和依赖署名见 `src/SCENERY-CREDITS.txt` 与 `src/THREE-LICENSE.txt`。
 

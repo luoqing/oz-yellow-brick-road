@@ -19,7 +19,7 @@ const locations=[['旧木床','窗边','银鞋','第一块黄砖'],['玉米田',
 const firstInstructions={"walk-keys": "用方向键走，也可以点地面。我们去床边找托托。", "walk-touch": "点一下地面，多萝西就会走过去。我们去床边找托托。", "near-keys": "到了。按一下键盘上的 E，就能看看这里。", "near-touch": "到了。点一下下面的按钮，看看这里。"};
 const encounters=[
  ['抱起托托','带小屋穿过云朵','和北方善女巫说话','听黄砖唱歌'],
- ['托稻草人一把','循着吱呀声找一找','给铁皮人上油','和狮子说话'],
+ ['扶住稻草人','绕到树后看看','给铁皮人上油','和狮子说话'],
  ['和狮子一起过沟','看看倾斜的大树','踏上木桥','一起扎木筏'],
  ['看看红花','救草里的田鼠','帮田鼠女王系绳子','一起拉木车'],
  ['敲翡翠城门','寻找银鞋','和西方女巫说话','给稻草人填稻草'],
@@ -55,6 +55,9 @@ function updateApproach(near){
 const numerals='一二三四五六七';
 const saveKey='oz-yellow-road-v1';let slot={c:0,s:0,phase:'walk',best:0,started:false,mute:false,music:true};
 try{let raw=JSON.parse(localStorage.getItem(saveKey));if(raw&&Number.isInteger(raw.c)&&raw.c>=0&&raw.c<7&&Number.isInteger(raw.s)&&raw.s>=0&&raw.s<4&&['walk','action','reward','ending'].includes(raw.phase)){Object.assign(slot,raw);slot.best=Math.max(0,Math.min(7,Number(slot.best)||0))}}catch{}
+if(![.7,1,1.4].includes(slot.walkSpeed))slot.walkSpeed=1;
+$('#walkSpeed').value=String(slot.walkSpeed);
+$('#walkSpeed').onchange=e=>{slot.walkSpeed=Number(e.target.value);if(world)world.walkSpeed=slot.walkSpeed;write()};
 AudioBook.setMusic(slot.music===true);
 let c=0,s=0,mode='cover',world=null,board=null,gameSession=0,epoch=0,locked=false,timers=new Set(),ticker=0,taskCleanup=()=>{},gold=0,selected=false,progress=0,total=0,spoken=[],paused=false,activeFarewell=-1,riverRescue=null;
 function write(){try{localStorage.setItem(saveKey,JSON.stringify(slot))}catch{}}
@@ -101,7 +104,7 @@ function scenicWalk(first=0){
  const circle=$('#circle');
  function openStop(i){
   $('#balloonBoard').hidden=i!==7;circle.textContent='环绕一圈';const [,ch,step,x,d,yaw,pitch,zoom=1]=scenicStops[i];
-  c=ch;s=step;world.cloudView=i===14;world.balloonView=i===7;world.hallView=i===15;world.inspectCastle=i===12||i===16;world.westView=i===16;world.inspectFlower=null;world.fieldWalk=i===4;AudioBook.setEnabled(!slot.mute);AudioBook.setChapter(ch);world.load(ch,step);world.tourOrbit=0;world.sunset=i===9;world.pos.set(x,0,world.country.offset-d);world.angle=yaw;world.pitch=pitch;world.zoom=i===4?1.25:zoom;
+  c=ch;s=step;world.cloudView=i===14;world.balloonView=i===7;world.hallView=i===15;world.inspectCastle=i===12||i===16;world.westView=i===16;world.inspectFlower=null;world.fieldWalk=i===4;AudioBook.setEnabled(!slot.mute);AudioBook.setChapter(ch);world.walkSpeed=slot.walkSpeed;world.load(ch,step);world.tourOrbit=0;world.sunset=i===9;world.pos.set(x,0,world.country.offset-d);world.angle=yaw;world.pitch=pitch;world.zoom=i===4?1.25:zoom;
   if(i===14)world.setScenicSky();
   if(i===15||i===16)world.props.visible=false;
   if(i===10){world.inspectFlower=world.pos.clone();world.inspectFlower.x+=.065;world.inspectFlower.z-=.020;world.inspectFlower.y=world.country.height(x,world.pos.z)+.737}
@@ -165,7 +168,7 @@ function begin(ci,si,phase='walk',arrival=null){if(ci===0&&si===1&&phase==='walk
  pick:name=>{if(mode!=='action'||paused||locked)return false;let match=name;if(c===5&&s===3&&name==='床底')match='人群里';if(c===1&&s===2&&name==='铁皮人')match='下巴';if(c===4&&s===3&&name==='稻草人')match='衣袖';const b=[...document.querySelectorAll('.hot')].find(b=>b.dataset.name===match);if(b)b.click();return !!b},
  brick:i=>{if(mode==='action'&&!locked)document.querySelectorAll('.node')[i]?.dispatchEvent(new Event('footfall'))},
  path:i=>{if(mode!=='action'||paused||locked)return false;const b=document.querySelectorAll('.node')[i];if(b)b.click();return !!b},
- arrive:()=>{if(mode==='walk'&&!paused){slot.learnedInteract=true;action()}},gold:n=>{gold=n;if($('#gold'))$('#gold').textContent='✦ '+n},obstacle:()=>{if(!$('#response')?.textContent)feedback('轻一点！瓷杯挡住了路，绕过去或轻轻跳过。')}});world.load(c,s);const session=gameSession;world.ready.catch(()=>{if(gameSession===session&&world){world.dispose();world=null;if(mode==='walk')walk()}})}
+ arrive:()=>{if(mode==='walk'&&!paused){slot.learnedInteract=true;action()}},gold:n=>{gold=n;if($('#gold'))$('#gold').textContent='✦ '+n},obstacle:()=>{if(!$('#response')?.textContent)feedback('轻一点！瓷杯挡住了路，绕过去或轻轻跳过。')}});world.walkSpeed=slot.walkSpeed;world.load(c,s);const session=gameSession;world.ready.catch(()=>{if(gameSession===session&&world){world.dispose();world=null;if(mode==='walk')walk()}})}
  catch(error){console.warn('3D unavailable',error.message);world?.dispose();world=null}
  if(phase==='action'){if(world)world.pos.copy(world.mark);action()}else{walk(true);if(world&&saved&&[saved.x,saved.distance,saved.yaw].every(Number.isFinite)){world.pos.set(saved.x,0,world.country.offset-saved.distance);world.angle=saved.yaw;world.country.stream(world.pos.x,world.pos.z);world.place(true);world.follow(0,true)}}}
 function walk(initial=false){resetStep();mode='walk';checkpoint('walk');refreshHeading();$('#illustration').innerHTML='';board.classList.remove('phase-done');if(world){world.setWalk(s,initial);world.paused=false}else $('#illustration').innerHTML='<img class="picture" src="'+art(chapters[c].steps[s].art)+'" alt="">';
@@ -179,17 +182,21 @@ function walk(initial=false){resetStep();mode='walk';checkpoint('walk');refreshH
  const first=wayfinding.first;
  goal(first?'去床边找托托':c===0&&s===2?'去见北方善女巫，穿上银鞋':c===0&&s===3?'踩响三块黄砖，走向玉米田':'去'+dest+'，'+encounters[c][s]);
  say(s===0?'旁白':'多萝西',s===0?journeys[c]:'往前走，去'+dest+'看看。','');
- if(first)read(['walk-0-0',touchControls()?'walk-touch':'walk-keys']);
+ if(c===1&&s===1&&world){
+  const st=chapters[c].steps[s];goal(st.guide);say(st.who,st.line,st.guide);read(['1-1','1-1-hint']);
+ }else if(first)read(['walk-0-0',touchControls()?'walk-touch':'walk-keys']);
  else if(s===0)read('walk-'+c+'-0');else{$('.talk').classList.add('settled');spoken=['walk-'+c+'-'+s]}
  updateApproach(!world||world.isNear());
 }
 function finishTask(sound){if(locked||paused)return;locked=true;AudioBook.stopVoice();AudioBook.fx(sound||'ok');world?.effect();if(c===0&&s===2)world?.wearShoes();board.classList.add('phase-done');let e=epoch;const key=c+'-'+s,reply=replies[key];
  const celebrate=()=>{say(reply[0],reply[1],'');read('reply-'+key)};
  if(reply){
-  if(key==='2-0'&&world)later(celebrate,3050);
+  if(key==='2-0'&&world){
+   const landed=()=>{if(world?.lionLeap&&!world.lionLeap.landed)later(landed,90);else celebrate()};later(landed,500);
+  }else if(key==='1-0'&&world)later(celebrate,1050);
   else celebrate();
  }
- function advance(){if(e!==epoch)return;if(reply&&AudioBook.speaking){later(advance,150);return}board.classList.remove('phase-done');if(s===3){slot.best=Math.max(slot.best,c+1);reward()}else if(c===5&&s===2&&world?.plazaBalloon){offerBalloon()}else {s++;walk()}}later(advance,Math.max(reply?Math.max(2800,reply[1].length*125):0,world&&c===2&&s===0?6150:world&&c===1&&s===1?1800:world&&c===1&&s===2?4600:world&&c===3&&s===0?4600:world&&c===3&&s===1?2350:world&&c===5&&s===0?2000:world&&c===5&&s===1?2200:world&&c===2&&s===2?5600:world&&c===0&&s===2?2250:c===2&&s===3?4200:c===5&&s===3?4300:(c===4&&s===2||c===2&&s===1)?1650:950))}
+ function advance(){if(e!==epoch)return;if((world?.lionLeap&&!world.lionLeap.landed)||(world?.searchTin&&!world.searchTin.done)||(world?.strawLift&&world.strawLift.time<4.5)||(reply&&AudioBook.speaking)){later(advance,150);return}board.classList.remove('phase-done');if(s===3){slot.best=Math.max(slot.best,c+1);reward()}else if(c===5&&s===2&&world?.plazaBalloon){offerBalloon()}else {s++;walk()}}later(advance,Math.max(reply?Math.max(2800,reply[1].length*125):0,world&&c===2&&s===0?11000:world&&c===1&&s===0?5700:world&&c===1&&s===1?3900:world&&c===1&&s===2?4600:world&&c===3&&s===0?4600:world&&c===3&&s===1?2350:world&&c===5&&s===0?2000:world&&c===5&&s===1?2200:world&&c===2&&s===2?5600:world&&c===0&&s===2?2250:c===2&&s===3?4200:c===5&&s===3?4300:(c===4&&s===2||c===2&&s===1)?1650:950))}
 function offerBalloon(){
  const tools=$('#tools');mode='balloon';$('.talk').classList.add('settled');tools.replaceChildren();
  const next=()=>{s++;walk()};
@@ -224,6 +231,9 @@ function spot(cls,label,x,y,fn){const b=button($('#tools'),cls,choiceIcon(label)
 function rack(){let r=document.createElement('div');r.className='rack';$('#tools').append(r);return r}
 function action(){resetStep();delete $('.play').dataset.approach;mode='action';checkpoint('action');refreshHeading();board.classList.remove('phase-done');$('#tools').innerHTML='';let st=chapters[c].steps[s],q=st.puzzle;world?.action(s);
  const zoomed=!world;if(zoomed)stageArt(st.art);else $('#illustration').innerHTML='';
+ if(world&&c===1&&s===1){
+  goal('绕到树后，看看是谁在响');say('','咯吱，咯吱……','');finishTask('soft');return
+ }
  if(q.kind==='pickup'){
   goal('抱好托托，小屋就要起飞了');
   const next=()=>{s=1;action()};
@@ -342,11 +352,11 @@ function clampPercent(x){return Math.max(8,Math.min(92,x))}
 const memoryThemes=['踏上黄砖路','我们结伴走','一起想办法','小小的力气','把朋友找回来','心愿在身边','银鞋带我回家'];
 
 function restPage(index, label, title, description, actions) {
- const path='assets/keepsake-'+index+'.webp';
+ const path=index===6?'assets/home-embrace.webp':'assets/keepsake-'+index+'.webp';
  const image=typeof OFFLINE==='undefined'?path:OFFLINE[path];
  return `<section class="chapter-rest rest-${index}" aria-labelledby="rest-title">
   <div class="rest-inner">
-   <figure class="memory-object"><img src="${image}" alt="${chapters[index].keepsake}"></figure>
+   <figure class="memory-object"><img src="${image}" alt="${index===6?'夕阳下，艾姆婶婶紧紧抱住多萝西，托托也扑了过来':chapters[index].keepsake}"></figure>
    <div class="rest-copy"><div class="rest-label">${label}</div>
     <h1 id="rest-title">${title}</h1><p>${description}</p>
     <div class="rest-actions">${actions}</div>
@@ -415,7 +425,7 @@ function reward(){
 }
 function ending(){
  document.body.classList.remove('playing');free(mode==='reward');mode='ending';c=6;s=3;slot.best=7;checkpoint('ending');AudioBook.setChapter(6);
- app.innerHTML=restPage(6,'七关完成　·　黄砖路尽头','欢迎回家','多萝西背上的两枚白手印，还带着家的温度。',
+ app.innerHTML=restPage(6,'七关完成　·　黄砖路尽头','欢迎回家','“艾姆婶婶，我回来了！”多萝西一头扑进婶婶怀里。托托也摇着尾巴，挤进了这个大大的拥抱。',
   '<button class="rest-next" id="memories">查看探险地图</button><button id="homeward">走进家门</button><button id="again">再走一次</button>');
  read('homecoming');$('#memories').onclick=()=>showJournal();$('#homeward').onclick=()=>scenicWalk(9);$('#again').onclick=()=>begin(0,0);
 }

@@ -68,7 +68,7 @@ export function westernWitch(p){
  }
  const nose=joint(head,0,-.018,.16);
  fabric(nose,skin,[[-.062,.006,0,1],[-.015,.036,0,1],[.052,.027,0,1],[.111,.004,0,1]]).rotation.x=1.98;
- const smile=joint(head,0,-.109,.181);
+ const smile=joint(head,0,-.109,.181);root.userData.lip=egg(head,'#562334',0,-.113,.184,.055,.003,.009);
  curve(smile,'#622635',.006,[[-.094,.029,-.024],[-.048,.003,-.005],[.004,-.005,0],[.066,.011,-.009],[.101,.045,-.022]]);
  const hat=joint(head,0,.158,-.013);hat.rotation.z=-.075;
  fabric(hat,velvet,[[-.026,.22],[-.037,.36],[-.052,.461],[-.031,.474],[-.013,.458],[.02,.31],[.037,.218]],0,1,.14);
@@ -87,7 +87,7 @@ export function westernWitch(p){
  root.userData.pose=(t,speaking,scared)=>{
   head.rotation.set(.04+.04*sin(2*t)-.23*scared,.13*sin(t*1.8),.068*sin(1.8*t));
   for(const eye of eyes)eye.scale.y=(sin(t*2.4)>.991?.08:1)+.17*scared;
-  arm.rotation.z=.08+.16*sin(t*3.8)-.5*scared;smile.scale.y=1+(speaking?.44*sin(16*t):0);
+  arm.rotation.z=.08+.16*sin(t*3.8)-.5*scared;smile.scale.y=1+.42*speaking;root.userData.lip.scale.y=.003+.036*speaking;
   body.rotation.x=-.16*scared;
  };
  return root

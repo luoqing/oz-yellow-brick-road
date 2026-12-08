@@ -297,6 +297,7 @@ function chunk(index){
   put('oakLeaves','#d3e0a1',x,y,d,s,s,s,0,angle,0,treeSkins[1]);
   colliders.push([x,d,.96*s]);
  }
+ if(index===4)canopy(-1.24,119.15,1.18,.52);
  if(index===10)canopy(roadX(288)-5.7,288,1.39,.48);
  if(index===1)canopy(roadX(49)+7.9,49,1.64,2.71);
  if(index===8)canopy(-6.55,244.2,1.44,.25);
