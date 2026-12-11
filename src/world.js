@@ -37,6 +37,13 @@ const routes=[
 const cache=new Map(),textures=new Map(),geometry=new Map(),mats=new Map();
 function model(name){if(!cache.has(name)){let b=Uint8Array.from(atob(worldMedia[name]),s=>s.charCodeAt(0));cache.set(name,new GLTFLoader().parseAsync(b.buffer,''))}return cache.get(name)}
 function tex(k){if(!textures.has(k)){let t=new T.TextureLoader().load(worldMedia[k]);t.colorSpace=T.SRGBColorSpace;textures.set(k,t)}return textures.get(k)}
+function poseStrawArms(f,wave=0,t=0,swing=0){
+ for(const [index,arm] of f.liftingArms.entries()){
+  const side=index?1:-1,raise=index?wave:0;
+  arm.rotation.set(side*swing-.05,0,-side*.37+.82*raise);
+  arm.elbow.rotation.set(-.12-.12*raise,0,side*.055+raise*(1.74+.23*Math.sin(t*3.25)));
+ }
+}
 function geom(key){if(!geometry.has(key))geometry.set(key,({box:()=>new T.BoxGeometry(),egg:()=>new T.SphereGeometry(1,20,14),crown:()=>new T.IcosahedronGeometry(1,1),pole:()=>new T.CylinderGeometry(.5,.5,1,20),cone:()=>new T.ConeGeometry(.5,1,20),ring:()=>new T.TorusGeometry(1,.033,8,50),gem:()=>new T.OctahedronGeometry(1)})[key]());return geometry.get(key)}
 function material(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.72}));return mats.get(c)}
 function shape(p,k,col,loc,scale){let o=new T.Mesh(geom(k),material(col));o.position.set(...loc);o.scale.set(...scale);o.castShadow=o.receiveShadow=true;p.add(o);return o}
@@ -184,13 +191,30 @@ class OzWorld{
  const liftingArms=[];if(i===2||i===3){
   const parts=[];skin.traverse(o=>{if(o.isMesh&&/^(Sleeve|Mitten|Wrist_straw|Arm_tube|Elbow_hinge|Palm|Ladybug|Leaf)/.test(o.name))parts.push(o)});
   for(const side of [-1,1]){const members=parts.filter(o=>Math.sign(o.position.x)===side);if(!members.length)continue;
-   const joint=group(members[0].parent,side*.25,1.40,0);joint.updateWorldMatrix(true,false);
-   for(const part of members)joint.attach(part);
-   if(i===2){const mitten=members.find(o=>o.name.startsWith('Mitten'));
-    if(mitten)for(let k=0;k<11;k++){
-     const a=k*2.4,start=mitten.position.clone().add(V(.042*Math.cos(a),0,.047*Math.sin(a)));
-     beam(joint,k%2?'#e0b559':'#d0a44c',start,start.clone().add(V(.085*Math.cos(a),side>0?.13:-.11,.085*Math.sin(a))),.009);
+   const joint=group(members[0].parent,side*(i===2?.18:.25),i===2?1.34:1.40,0);
+   if(i===2){
+    // The original right forearm is baked in a wave. Mirror the relaxed left
+    // forearm at the elbow, keeping the shoulder free for walking and rowing.
+    const elbow=joint.elbow=group(joint,side*.23,-.22,0);
+    joint.updateWorldMatrix(true,true);
+    for(const part of members){
+     if(/^Sleeve[0-9]*$/.test(part.name))joint.attach(part);
+     else part.visible=false;
     }
+    const sleeve=group(elbow);sleeve.scale.x=-side;
+    for(const part of parts.filter(o=>o.position.x<0&&/^(Sleeve_cuff|Mitten)/.test(o.name))){
+     const copy=part.clone();copy.visible=true;copy.position.sub(V(-.41,1.12,0));sleeve.add(copy);
+     if(part.name.startsWith('Mitten'))joint.mitten=copy;
+    }
+    const thumb=new T.Mesh(geom('egg'),joint.mitten.material);
+    thumb.position.set(-.048,-.181,.133);thumb.scale.set(.035,.049,.033);thumb.rotation.z=-.48;sleeve.add(thumb);
+    for(let k=0;k<7;k++){
+     const a=k*2.4,start=V(-.066+.07*Math.cos(a),-.142,.062+.068*Math.sin(a));
+     beam(sleeve,k%2?'#e0b559':'#d0a44c',start,start.clone().add(V(-.021+.022*Math.cos(a),-.042-.018*(k%3),.018+.02*Math.sin(a))),.009);
+    }
+   }else{
+    joint.updateWorldMatrix(true,false);
+    for(const part of members)joint.attach(part);
    }
    liftingArms.push(joint)
   }
@@ -515,7 +539,7 @@ class OzWorld{
  }
  place(snap){if(snap)this.settle(this.pos);let c=this.chapter,s=this.step;this.friends.forEach((f,i)=>{f.sh.visible=true;let recruited=i===0||i===1&&(c>0||s>0)||c>=2||c===1&&s>=(i===2?1:i===3?3:4);
  let npc=i===1&&c===0&&s===0||i>=2&&!recruited;
- delete f.root.userData.encounter;f.path=null;f.repath=0;f.npc=npc;for(const joint of f.liftingArms)joint.rotation.set(0,0,0);for(const [part,base] of f.limbs)part.position.x=base.x;for(const [eye,h] of f.eyelids)eye.scale.y=h;f.root.scale.setScalar([.89,.86,.93,.92,.94][i]);f.root.visible=this.fieldWalk?i<=1:recruited||npc;if(c===5&&s===3&&i===1)f.root.visible=!!this.encore;f.napping=c===3&&i===4&&(s>0||this.mode==='action');
+ delete f.root.userData.encounter;f.path=null;f.repath=0;f.npc=npc;for(const joint of f.liftingArms)joint.rotation.set(0,0,0);if(i===2)poseStrawArms(f,npc?1:0);for(const [part,base] of f.limbs)part.position.x=base.x;for(const [eye,h] of f.eyelids)eye.scale.y=h;f.root.scale.setScalar([.89,.86,.93,.92,.94][i]);f.root.visible=this.fieldWalk?i<=1:recruited||npc;if(c===5&&s===3&&i===1)f.root.visible=!!this.encore;f.napping=c===3&&i===4&&(s>0||this.mode==='action');
  if(i===3&&!this.sceneryOnly&&(c===0||c===1&&s<2))f.root.visible=false;
  if(c===4&&i>=2&&s>0)f.root.visible=s===3&&i===2;
  if(f.head&&f.headBase)f.head.rotation.copy(f.headBase);
@@ -638,7 +662,7 @@ class OzWorld{
   const at=straw.root.position.copy(lift.pole).addScaledVector(face,.46*off);
   at.y=this.footing(at.x,at.z)+.24*(1-S(t,1.82,2.61))+.115*Math.sin(Math.PI*S(t,1.18,2.56));
   straw.sh.visible=t>2.5;straw.root.rotation.y=-.72;straw.pivot.rotation.set(.055*reach,0,.035*Math.sin(t*5)*reach);
-  straw.liftingArms[1].rotation.z=-1.65*S(t,0,.7);
+  poseStrawArms(straw,1-S(t,0,.86),t);
   const stand=at.clone().addScaledVector(face,.51+.88*back);
   this.pos.lerpVectors(lift.from,stand,S(t,0,.94));this.pos.y=this.footing(this.pos.x,this.pos.z);
   this.heading=Math.PI-.72;girl.root.position.copy(this.pos);girl.root.rotation.y=this.heading;
@@ -948,9 +972,9 @@ class OzWorld{
  f.pivot.position.y=moving?Math.abs(Math.sin(f.stride))*.038:Math.sin(t*2.1+i)*.009;f.pivot.rotation.x=moving?.032*Math.sin(t*8+i):0;
  if(i===2&&f.npc){
   f.pivot.rotation.z=.038*Math.sin(t*2.1);f.pivot.rotation.y=.08*Math.sin(t*.97);
-  const arm=f.liftingArms[1];if(arm)arm.rotation.z=.27+.31*Math.sin(t*3.25);
+  poseStrawArms(f,1,t);
  }else if(i===2){f.pivot.rotation.y=0;f.pivot.rotation.z=0;
-  for(let j=0;j<f.liftingArms.length;j++){const arm=f.liftingArms[j];arm.rotation.z=(j===1?-1.65:0);arm.rotation.x=moving?Math.sin(f.stride+(j?Math.PI:0))*.22:0}
+  poseStrawArms(f,0,t,moving?Math.sin(f.stride)*.36:0);
  }
  if(f.joints)performGesture(f,this,moving,dt,t);else f.limbs.forEach(([leg,base,rot])=>{let swing=moving?Math.sin(f.stride+(base.x>0?0:Math.PI)+(base.z>0?Math.PI:0)):0;leg.position.z=base.z+swing*.094;leg.position.y=base.y+Math.max(0,swing)*.043;leg.rotation.x=rot.x+swing*.14});f.sh.scale.setScalar(1-this.height*.1)});
  if(this.shoeTime!==null&&this.shoeTime!==undefined){
@@ -1040,11 +1064,22 @@ class OzWorld{
   if(f&&this.riverSailing&&!this.encore){
    f.root.position.set(x-1.32-.06*drift,(-.21+.024*Math.sin(t*2.3))*(1-drift)-.33*drift,crossZ);
    f.root.rotation.y=-Math.PI/2;f.pivot.rotation.set(.07+.045*stroke,0,.05*drift);f.sh.visible=false;
-   // Aim each mitten independently at a different grip on the moving pole.
+   // Bend the elbows down and out while the two hands follow the pole.
    f.liftingArms.forEach((arm,j)=>{
-    const hand=arm.children.find(o=>o.name.startsWith('Mitten'));if(!hand)return;
-    const grip=arm.parent.worldToLocal(pole.localToWorld(V(0,1.40+.36*j,0))).sub(arm.position);
-    arm.quaternion.setFromUnitVectors(hand.position.clone().normalize(),grip.normalize());
+    const {elbow,mitten}=arm;
+    const grip=pole.localToWorld(V(0,1.43+.29*j,0));
+    const aim=arm.parent.worldToLocal(grip.clone()).sub(arm.position);
+    const lower=elbow.worldToLocal(mitten.getWorldPosition(V()));
+    const a=elbow.position.length(),b=lower.length();
+    const d=clamp(aim.length(),Math.abs(a-b)+.001,a+b-.001);
+    aim.normalize();
+    const bend=V(j?1:-1,-1,0);
+    bend.addScaledVector(aim,-bend.dot(aim)).normalize();
+    const along=(a*a+d*d-b*b)/(2*d);
+    bend.multiplyScalar(Math.sqrt(Math.max(0,a*a-along*along))).addScaledVector(aim,along);
+    arm.quaternion.setFromUnitVectors(elbow.position.clone().normalize(),bend.normalize());
+    const target=arm.worldToLocal(grip).sub(elbow.position);
+    elbow.quaternion.setFromUnitVectors(lower.normalize(),target.normalize());
    });
   }
   if(this.strandedTime>6&&!this.raftLanded){this.raftLanded=true;this.pos.set(raft.position.x,this.footing(raft.position.x,raft.position.z-1.2),raft.position.z-1.2);this.settle(this.pos,.36)}
