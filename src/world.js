@@ -657,6 +657,8 @@ class OzWorld{
   }
  }
  offset(i){
+  // Stay on the open side of the path so Dorothy remains visible by the tree.
+  if(i===2&&this.mode==='walk'&&this.chapter===1&&this.step===1)return V(1.51,0,.05);
   if(this.chapter===1&&this.step===2&&i===2)return V(-1.41,0,.95);
   if(this.mode==='action'&&i){
    // Leave the line between Dorothy and the lion free, including the return shot.
