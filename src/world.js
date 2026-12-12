@@ -44,6 +44,20 @@ function poseStrawArms(f,wave=0,t=0,swing=0){
   arm.elbow.rotation.set(-.12-.12*raise,0,side*.055+raise*(1.74+.23*Math.sin(t*3.25)));
  }
 }
+const strawFrameYaw=-.72;
+const hangingHeight=.16;
+function cornfieldFrame(world){
+ const distance=stopDistance(1,0);
+ const x=roadX(distance)+4.83,z=world.country.offset-distance-.71;
+ return V(x,world.footing(x,z),z);
+}
+function supportedSleeves(straw,weight,time){
+ for(const [index,arm] of straw.liftingArms.entries()){
+  const side=index?1:-1;
+  arm.rotation.z=T.MathUtils.lerp(arm.rotation.z,side*.74,weight);
+  arm.elbow.rotation.z=T.MathUtils.lerp(arm.elbow.rotation.z,side*(.37+(index?.07*Math.sin(time*3):0)),weight);
+ }
+}
 function geom(key){if(!geometry.has(key))geometry.set(key,({box:()=>new T.BoxGeometry(),egg:()=>new T.SphereGeometry(1,20,14),crown:()=>new T.IcosahedronGeometry(1,1),pole:()=>new T.CylinderGeometry(.5,.5,1,20),cone:()=>new T.ConeGeometry(.5,1,20),ring:()=>new T.TorusGeometry(1,.033,8,50),gem:()=>new T.OctahedronGeometry(1)})[key]());return geometry.get(key)}
 function material(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.72}));return mats.get(c)}
 function shape(p,k,col,loc,scale){let o=new T.Mesh(geom(k),material(col));o.position.set(...loc);o.scale.set(...scale);o.castShadow=o.receiveShadow=true;p.add(o);return o}
@@ -493,7 +507,13 @@ class OzWorld{
   const x=this.mark.x-.95,z=this.mark.z-1.24;this.showman=showman(this.props,x,z);this.showman.position.y=this.footing(x,z);this.showman.rotation.y=.54;
  }
  if(c===5&&s>=2){let balloon=this.plazaBalloon=departingBalloon(this.props);balloon.position.copy(this.mark).add(V(2,0,-1.3));balloon.position.y=this.footing(balloon.position.x,balloon.position.z);balloon.scale.setScalar(1.32)}
- if(c===1&&s===0){let p=group(this.props,this.mark.x+1.05,0,this.mark.z-.71);p.rotation.y=-.72;p.position.y=this.footing(p.position.x,p.position.z);shape(p,'pole','#88704d',[0,.97,0],[.12,1.95,.12]);shape(p,'box','#a98856',[0,1.46,0],[1.1,.09,.12])}}
+ if(c===1&&s===0){
+  const frame=group(this.props);frame.position.copy(cornfieldFrame(this));frame.rotation.y=strawFrameYaw;
+  const shoulder=hangingHeight+.93*1.31;
+  shape(frame,'pole','#846244',[0,1.04,0],[.135,2.08,.135]);
+  shape(frame,'box','#a17b4e',[0,shoulder,.035],[1.85,.105,.095]);
+  for(const side of [-1,1])beam(frame,'#856644',V(0,shoulder-.28,0),V(side*.4,shoulder,0),.053);
+ }}
  boardBalloon(onLand){
   if(!this.plazaBalloon||this.balloonFlight)return false;
   const g=this.plazaBalloon;
@@ -544,13 +564,18 @@ class OzWorld{
  if(c===4&&i>=2&&s>0)f.root.visible=s===3&&i===2;
  if(f.head&&f.headBase)f.head.rotation.copy(f.headBase);
  if(npc&&i===1){f.root.position.set(-2.75,.112,this.country.offset-4.12);f.root.rotation.y=1.03;f.root.scale.setScalar(.54)}
- else if(npc){const si=i===2?0:i===3?1:3,d=stopDistance(1,si),x=i===2?roadX(d)+4.63:routes[1][si][0]+.68;
- f.root.position.set(x,0,this.country.offset-d-.48);f.root.position.y=this.footing(x,f.root.position.z)+(i===2?.24:0);f.root.rotation.y=i===2?-.72:.18;f.root.userData.encounter=[1,si];}
+ else if(npc&&i===2){
+  f.root.position.copy(cornfieldFrame(this)).add(V(.14*Math.sin(strawFrameYaw),hangingHeight,.14*Math.cos(strawFrameYaw)));
+  f.root.rotation.y=strawFrameYaw;f.root.userData.encounter=[1,0];f.sh.visible=false;
+ }else if(npc){const si=i===3?1:3,d=stopDistance(1,si),x=routes[1][si][0]+.68;
+ f.root.position.set(x,0,this.country.offset-d-.48);f.root.position.y=this.footing(x,f.root.position.z);f.root.rotation.y=.18;f.root.userData.encounter=[1,si];}
  else if(snap){f.root.position.copy(this.pos).add(this.offset(i));f.root.rotation.y=this.heading;if(i){if(!clearWalk(this.solid,this.pos,f.root.position))f.root.position.copy(this.pos);this.settle(f.root.position,i===4?.40:.23)}}f.pivot.rotation.set(0,0,0);f.pivot.scale.set(1,1,1);if(i===1)f.pivot.rotation.z=0;if(f.napping)f.pivot.rotation.z=.95});this.separateParty()}
  separateParty(){
-  const occupied=[],radii=[.36,.23,.41,.44,.65];
+  const mounted=this.friends[2];
+  const anchored=mounted?.npc&&mounted.root.visible;
+  const occupied=anchored?[{p:mounted.root.position,r:.41}]:[],radii=[.36,.23,.41,.44,.65];
   for(const [i,f] of this.friends.entries()){
-   if(!f?.root.visible||(i===1&&(this.pickup||this.chapter===0&&this.step===0&&f.npc))||(i===4&&(f.napping||this.cart&&this.mode==='ride')))continue;
+   if((i===2&&anchored)||!f?.root.visible||(i===1&&(this.pickup||this.chapter===0&&this.step===0&&f.npc))||(i===4&&(f.napping||this.cart&&this.mode==='ride')))continue;
    const p=f.root.position,near=occupied.filter(q=>Math.abs(q.p.y-p.y)<1.3);
    const free=(x,z)=>near.every(q=>Math.hypot(x-q.p.x,z-q.p.z)>=radii[i]+q.r+.08);
    if(!free(p.x,p.z)||i>0&&this.solid(p.x,p.z,radii[i])){
@@ -658,27 +683,31 @@ class OzWorld{
  helpScarecrow(dt){
   const lift=this.strawLift,t=lift.time+=dt,S=T.MathUtils.smoothstep;
   const [girl,dog,straw]=this.friends,face=V(-.66,0,.751);
-  const reach=S(t,.36,1.10)-S(t,2.85,3.52),off=S(t,1.23,2.58),back=S(t,2.82,4.1);
-  const at=straw.root.position.copy(lift.pole).addScaledVector(face,.46*off);
-  at.y=this.footing(at.x,at.z)+.24*(1-S(t,1.82,2.61))+.115*Math.sin(Math.PI*S(t,1.18,2.56));
-  straw.sh.visible=t>2.5;straw.root.rotation.y=-.72;straw.pivot.rotation.set(.055*reach,0,.035*Math.sin(t*5)*reach);
-  poseStrawArms(straw,1-S(t,0,.86),t);
-  const stand=at.clone().addScaledVector(face,.51+.88*back);
+  const reach=S(t,.38,1.12)-S(t,3.15,3.76);
+  const liftUp=S(t,1.15,1.63),clearBar=S(t,1.62,2.28),land=S(t,2.27,3.13),back=S(t,3.22,4.42);
+  const at=straw.root.position.copy(lift.pole).addScaledVector(face,.69*clearBar);
+  at.y=T.MathUtils.lerp(lift.pole.y+.078*liftUp,this.footing(at.x,at.z),land);
+  straw.sh.visible=land>.96;straw.root.rotation.y=strawFrameYaw;straw.pivot.rotation.set(.035*reach,0,0);
+  poseStrawArms(straw,0,t);supportedSleeves(straw,1-clearBar,t);
+  const stand=at.clone().addScaledVector(face,.265+.88*back);
   this.pos.lerpVectors(lift.from,stand,S(t,0,.94));this.pos.y=this.footing(this.pos.x,this.pos.z);
   this.heading=Math.PI-.72;girl.root.position.copy(this.pos);girl.root.rotation.y=this.heading;
-  girl.pivot.rotation.x=.055*reach;
+  girl.pivot.rotation.x=.045*reach;
+  girl.pivot.position.y=.052*reach*(1-land);
+  for(const ankle of [girl.joints.AnkleL,girl.joints.AnkleR])ankle.rotation.x=.25*reach*(1-land);
   for(const part of girl.basket)part.visible=reach<.08;
   for(const [suffix,side] of [['L',-1],['R',1]]){
    const arm=girl.joints['Shoulder'+suffix],hand=girl.joints['Wrist'+suffix];
-   const contact=straw.root.localToWorld(V(-side*.29,1.20,.11+.06*reach));
-   const direction=arm.parent.worldToLocal(contact).sub(arm.position).normalize();
+   const contact=straw.root.localToWorld(V(-side*.24,1.19,.12));
+   const delta=arm.parent.worldToLocal(contact).sub(arm.position);
+   const direction=delta.clone().normalize();
    const q=new T.Quaternion().setFromUnitVectors(hand.position.clone().normalize(),direction);
    arm.quaternion.identity().slerp(q,reach);
    girl.joints['Hip'+suffix].rotation.x=side*.36*Math.sin(t*9)*(1-S(t,.7,1)+Math.sin(Math.PI*back));
   }
   const focus=at.clone().lerp(this.pos,.42);focus.y=this.pos.y+1.04;
   const k=Math.max(1,1/this.camera.aspect);
-  this.camera.position.copy(focus).add(V(-2.95*k,.52,-1.74*k));this.camera.lookAt(focus);
+  this.camera.position.copy(focus).add(V(-3.3*k,.52,-.55*k));this.camera.lookAt(focus);
  }
  carryAcross(dt){
   // Three rides, two empty returns. Only the lion and the current riders leave a bank.
@@ -971,8 +1000,8 @@ class OzWorld{
  f.lastFoot.copy(f.root.position);f.stride=(f.stride||0)+(moving?strideDistance*(i===1?7.4:4.7):0);
  f.pivot.position.y=moving?Math.abs(Math.sin(f.stride))*.038:Math.sin(t*2.1+i)*.009;f.pivot.rotation.x=moving?.032*Math.sin(t*8+i):0;
  if(i===2&&f.npc){
-  f.pivot.rotation.z=.038*Math.sin(t*2.1);f.pivot.rotation.y=.08*Math.sin(t*.97);
-  poseStrawArms(f,1,t);
+  f.pivot.rotation.z=.009*Math.sin(t*2.1);f.pivot.rotation.y=.012*Math.sin(t*.97);
+  poseStrawArms(f,0,t);supportedSleeves(f,1,t);
  }else if(i===2){f.pivot.rotation.y=0;f.pivot.rotation.z=0;
   poseStrawArms(f,0,t,moving?Math.sin(f.stride)*.36:0);
  }
