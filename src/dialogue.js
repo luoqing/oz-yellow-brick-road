@@ -68,7 +68,7 @@ export function stageDialogue(w,dt){
   cut(focus,2.37,1.81,-2.53);return;
  }
  if(key==='5-1'&&tin===a&&w.friends[3].heart){
-  cut(a.position.clone().lerp(b.position,.39).add(new Vector3(0,1.12,0)),-2.74,.56,-2.86);return;
+  cut(a.position.clone().lerp(b.position,.44).add(new Vector3(0,1.10,0)),-3.78,1.25,-2.12);return;
  }
  if(key==='5-2'&&b===w.showman){
   cut(b.position.clone().add(new Vector3(.38,1.28,.36)),1.26,1.06,5.42);return;
@@ -89,7 +89,7 @@ export function stageDialogue(w,dt){
  center.y+=.94;
  const radius=Math.max(4.18,(span+2.4)*1.23/Math.min(1.42,w.camera.aspect));
  if(w.shot?.key!==key)w.shot={key,side:key==='6-1'?1:pickSide(w,a,b,center,normal,radius)};
- if(key==='4-3'){cut(center,2.86,1.29,2.18);return}
+ if(key==='4-3'){cut(center,-3.26,1.11,2.61);return}
  if(key==='2-1'){cut(center,3.92,1.46,3.7);return}
  if(key==='2-0'){
   // Shoot back across the gap. The waiting companions remain on the near bank.

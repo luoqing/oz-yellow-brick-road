@@ -382,6 +382,10 @@ class OzWorld{
    const distance=13.2*this.zoom;
    this.camera.position.copy(look).add(V(Math.sin(cameraYaw)*distance,(Math.sin(this.pitch)-.17)*distance*.65,Math.cos(cameraYaw)*distance));
   }
+  if(action&&!this.sceneryOnly&&this.chapter===5&&this.step===0&&this.screen&&!this.openScreen){
+   look.copy(this.screen.position).add(V(-.46,.97,0));
+   this.camera.position.copy(look).add(V(2.2,1.1,portrait?7.1:4.65));
+  }
   if(action&&!this.sceneryOnly&&this.chapter===5&&this.step===1){
    look.copy(this.mark).add(V(0,1.12,-.82));
    this.camera.position.copy(look).add(V(-.45,1.16,portrait?8.35:5.9));
@@ -481,7 +485,7 @@ class OzWorld{
   for(const entry of this.worldPropSets||[])if(entry.root.visible&&!(entry.c===1&&entry.s===0&&!this.friends[2]?.npc))candidates.push(...entry.root.children.map(child=>{child.userData.encounter=entry.root.userData.encounter;return child}));
   return candidates.map(root=>{const at=root.getWorldPosition(V());return {root,d:Math.hypot(at.x-this.pos.x,at.z-this.pos.z)}}).filter(e=>e.d<2.5).sort((a,b)=>a.d-b.d)[0]?.root;
  }
- buildProps(){this.sling=null;this.fairy=null;this.showman=null;this.lionAwake=false;this.screen=null;this.shutters=[];this.revealTime=0;this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.bugPath=null;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
+ buildProps(){this.sling=null;this.fairy=null;this.showman=null;this.lionAwake=false;this.screen=null;this.shutters=[];this.revealTime=0;this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.bugPath=null;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.reattached=false;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
  if(c===1&&s===2){
   const x=routes[1][1][0]+1.35,z=this.country.offset-stopDistance(1,1);
   const bug=this.ladybug=group(this.props);bug.visible=false;
@@ -613,13 +617,17 @@ class OzWorld{
   }
  }
  place(snap){if(snap)this.settle(this.pos);let c=this.chapter,s=this.step;this.friends.forEach((f,i)=>{f.sh.visible=true;let recruited=i===0||i===1&&(c>0||s>0)||c>=2||c===1&&s>=(i===2?1:i===3?3:4);
- let npc=i===1&&c===0&&s===0||i>=2&&!recruited;
+ const waiting=c===4&&s===3&&i===2&&!this.reattached;
+ let npc=waiting||i===1&&c===0&&s===0||i>=2&&!recruited;
  delete f.root.userData.encounter;f.path=null;f.repath=0;f.parked=null;f.settleTime=0;f.npc=npc;for(const joint of f.liftingArms)joint.rotation.set(0,0,0);for(const arm of f.costume?.forearms||[])arm.rotation.set(0,0,0);if(i===2)poseStrawArms(f,npc?1:0);for(const [part,base] of f.limbs)part.position.x=base.x;for(const [eye,h] of f.eyelids)eye.scale.y=h;f.root.scale.setScalar([.89,.86,.93,.92,.94][i]);f.root.visible=this.fieldWalk?i<=1:recruited||npc;if(c===5&&s===3&&i===1)f.root.visible=!!this.encore;f.napping=c===3&&i===4&&(s>0||this.mode==='action');
  if(i===4&&!this.sceneryOnly&&(c===0||c===1&&s<3))f.root.visible=false;
  if(i===3&&!this.sceneryOnly&&(c===0||c===1&&s<2))f.root.visible=false;
  if(c===4&&i>=2&&s>0)f.root.visible=s===3&&i===2;
  if(f.head&&f.headBase)f.head.rotation.copy(f.headBase);
- if(npc&&i===1){f.root.position.set(-2.75,.112,this.country.offset-4.12);f.root.rotation.y=1.03;f.root.scale.setScalar(.54)}
+ if(waiting){
+  f.root.position.copy(this.mark).add(V(-1.36,0,-.43));this.settle(f.root.position,.46);
+  f.root.position.y=this.footing(f.root.position.x,f.root.position.z);f.root.rotation.y=.81;
+ }else if(npc&&i===1){f.root.position.set(-2.75,.112,this.country.offset-4.12);f.root.rotation.y=1.03;f.root.scale.setScalar(.54)}
  else if(npc&&i===2){
   f.root.position.copy(cornfieldFrame(this)).add(V(.14*Math.sin(strawFrameYaw),hangingHeight,.14*Math.cos(strawFrameYaw)));
   f.root.rotation.y=strawFrameYaw;f.root.userData.encounter=[1,0];f.sh.visible=false;
@@ -828,6 +836,9 @@ class OzWorld{
   this.searchTin={time:0,from:this.pos.clone()};AudioBook.jointCreak(-.35);
  }
  if(c===1&&s===2&&this.ladybug)this.watchBug=.001;
+ if(c===4&&s===3){
+  this.reattached=true;const straw=this.friends[2];straw.npc=false;straw.parked=this.pos.clone();
+ }
  if(c===4&&s===3)for(const i of [3,4]){
   const f=this.friends[i];f.root.visible=true;f.root.position.copy(this.pos).add(this.offset(i));this.settle(f.root.position,.48);
  }
@@ -1114,7 +1125,7 @@ class OzWorld{
  const strideDistance=Math.min(.38,Math.hypot(f.root.position.x-f.lastFoot.x,f.root.position.z-f.lastFoot.z));
  f.lastFoot.copy(f.root.position);f.stride=(f.stride||0)+(moving?strideDistance*(i===1?7.4:4.7):0);
  f.pivot.position.y=0;f.pivot.rotation.x=0;
- if(i===2&&f.npc){
+ if(i===2&&f.npc&&this.chapter!==4){
   f.pivot.rotation.z=.009*Math.sin(t*2.1);f.pivot.rotation.y=.012*Math.sin(t*.97);
   poseStrawArms(f,0,t);supportedSleeves(f,1,t);
  }else if(i===2){f.pivot.rotation.y=0;f.pivot.rotation.z=0;
