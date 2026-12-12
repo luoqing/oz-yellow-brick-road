@@ -19,24 +19,32 @@ function tone(n,t,d,w,vol,bus=music,slide=0){if(!ctx||!enabled)return;let o=ctx.
 function noise(d,cut,vol){if(!ctx||!enabled)return;const buffer=ctx.createBuffer(1,d*ctx.sampleRate,ctx.sampleRate);let arr=buffer.getChannelData(0);for(let i=0;i<arr.length;i++)arr[i]=Math.random()*2-1;let src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime;src.buffer=buffer;f.type='lowpass';f.frequency.value=cut;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+d*.18);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(f).connect(g).connect(main);src.start(t)}
 // Two strokes of a dry, sticking joint. Keep it on the effects bus even with music off.
 let hinge;
-function jointCreak(pan,level=1){
+async function jointCreak(pan,level=1){
  if(!ctx||!enabled)return;
- if(!hinge){
-  const rate=ctx.sampleRate;hinge=ctx.createBuffer(1,Math.ceil(rate*1.12),rate);
-  const out=hinge.getChannelData(0);
-  for(const [start,duration,base,bend] of [[0,.44,485,305],[.54,.55,710,-325]]){
-   let phase=0;
-   for(let i=0;i<duration*rate;i++){
-    const t=i/rate,u=t/duration,stick=Math.sin(2*Math.PI*(21*t+19*t*t));
-    phase+=2*Math.PI*(base+bend*u+110*Math.sin(Math.PI*u)+17*stick+7*(Math.random()-.5))/rate;
-    const env=Math.min(1,u*33)*(1-u**3)*(.8+.2*stick);
-    out[Math.floor(rate*start)+i]=env*(.31*Math.sin(phase)+.14*Math.sin(2.03*phase)+.07*Math.sin(3.12*phase)+.052*(Math.random()-.5));
-   }
-  }
- }
+ try{hinge??=await recording('joint-creak')}catch{return}
+ if(!enabled||!sceneActive)return;
  const src=ctx.createBufferSource(),gain=ctx.createGain(),bus=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();
  src.buffer=hinge;gain.gain.value=level;if(bus.pan)bus.pan.value=pan;
  src.connect(gain).connect(bus).connect(main);src.onended=()=>bus.disconnect();src.start();
+}
+// A low, breathy call, with a shorter second pulse that trails away.
+function roar(){
+ if(!ctx||!enabled)return;
+ const rate=ctx.sampleRate,b=ctx.createBuffer(1,Math.ceil(rate*1.28),rate),x=b.getChannelData(0);
+ let phase=0,rumble=0;
+ for(let i=0;i<x.length;i++){
+  const t=i/rate,env=Math.min(1,t*9)*Math.pow(1-t/1.28,1.1)*(.9+.1*Math.sin(28*t));
+  rumble=.88*rumble+.12*(2*Math.random()-1);
+  phase+=Math.PI*2*(67+37*Math.sin(t*3.9)+5*Math.sin(55*t)+rumble*42)/rate;
+  const call=Math.sin(phase)+.6*Math.sin(phase*2)+.42*Math.sin(phase*3.01)+.18*Math.sin(phase*.497);
+  x[i]=env*Math.tanh(call*1.15+1.8*rumble);
+ }
+ const src=ctx.createBufferSource();src.buffer=b;
+ for(const [freq,q,gain] of [[285,1.3,.61],[785,1.7,.36],[1520,1.7,.14]]){
+  const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;
+  g.gain.value=gain;src.connect(f).connect(g).connect(main);
+ }
+ src.start();
 }
 let footIndex=0;
 function footstep(ground){
@@ -110,7 +118,7 @@ function score(c,s){
   [.20,.13,.32,.42],[.34,.19,.14,.37],[.22,.38,.44,.23],[.38,.28,.30,.46]][c]?.[s]??.39;
  if(music)music.gain.setTargetAtTime(underscore*(voice?.32:1),ctx.currentTime,.45);
 }
-return {start,fx,speak,score,jointCreak,footstep,brickNote,setMusic(v){if(musicEnabled===v)return;musicEnabled=v;v?playSong():stopSong()},get musicPlaying(){return Boolean(song)},stopVoice,get voiceFraction(){return voice?Math.min(1,(ctx.currentTime-voice.start)/voice.source.buffer.duration):0},setChapter(c){start();score(c,0);if(!sceneActive){sceneActive=true;playSong()}},pause(){sceneActive=false;stopSong();stopVoice()},setEnabled(v){const changed=enabled!==v;enabled=v;if(!v){stopVoice();ctx?.suspend()}else{start();if(changed&&!song)playSong()}},get enabled(){return enabled},get speaker(){return voice&&ctx.state==='running'?voiceCast[voice.clip]||'':''},
+return {start,fx,speak,score,jointCreak,roar,footstep,brickNote,setMusic(v){if(musicEnabled===v)return;musicEnabled=v;v?playSong():stopSong()},get musicPlaying(){return Boolean(song)},stopVoice,get voiceFraction(){return voice?Math.min(1,(ctx.currentTime-voice.start)/voice.source.buffer.duration):0},setChapter(c){start();score(c,0);if(!sceneActive){sceneActive=true;playSong()}},pause(){sceneActive=false;stopSong();stopVoice()},setEnabled(v){const changed=enabled!==v;enabled=v;if(!v){stopVoice();ctx?.suspend()}else{start();if(changed&&!song)playSong()}},get enabled(){return enabled},get speaker(){return voice&&ctx.state==='running'?voiceCast[voice.clip]||'':''},
  get roundness(){
   if(!voice)return 0;
   const i=Math.floor((ctx.currentTime-voice.start)/.032),r=voice.track.round;

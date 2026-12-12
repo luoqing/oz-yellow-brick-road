@@ -89,6 +89,7 @@ export function stageDialogue(w,dt){
  center.y+=.94;
  const radius=Math.max(4.18,(span+2.4)*1.23/Math.min(1.42,w.camera.aspect));
  if(w.shot?.key!==key)w.shot={key,side:key==='6-1'?1:pickSide(w,a,b,center,normal,radius)};
+ if(key==='4-3'){cut(center,2.86,1.29,2.18);return}
  if(key==='2-1'){cut(center,3.92,1.46,3.7);return}
  if(key==='2-0'){
   // Shoot back across the gap. The waiting companions remain on the near bank.

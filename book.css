@@ -274,3 +274,15 @@ body:has(.chapter-rest) .bar{display:none}
 .playing .play[data-phase="action"]:has(.talk:not(.settled)) #heading{display:none}
 
 #toMark svg{color:#487060}
+
+#who img{background:white;width:2.18em;height:2.18em;box-shadow:0 0 0 1px #ffffffad}
+
+/* Landmark, companion portraits and short desktop onboarding. */
+.map-copy .map-companions .medal,.map-companions .medal img,.player-pin img{background:white;border-radius:50%;overflow:hidden}
+.map-companions .medal img{object-fit:cover;width:100%;height:100%;padding:0}
+.sound-spot{position:absolute;z-index:5;display:grid;place-items:center;width:50px;height:50px;padding:0;transform:translate(-50%,-50%);border:2px solid #fffdf4;border-radius:50%;background:#fff7da;color:#205649;box-shadow:0 2px 10px #173f3470;cursor:pointer}
+.sound-spot::after{content:"";position:absolute;inset:-2px;border-radius:inherit;border:2px solid #fffbe5;animation:echo 2s ease-out infinite;pointer-events:none}
+@keyframes echo{from{transform:scale(1);opacity:1}to{transform:scale(1.65);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sound-spot::after{animation:none}}
+.sound-spot[hidden],.scenic .sound-spot{display:none}
+#keyHelp{margin-top:5px;font:500 13px/1.45 var(--sans);color:#fffee9}

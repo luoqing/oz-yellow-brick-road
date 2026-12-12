@@ -1,8 +1,8 @@
 'use strict';
 const app=document.querySelector('#app'),journal=document.querySelector('#journal');
 const $=(s,el=document)=>el.querySelector(s);
-const roleIcon={'多萝西':'dorothy','稻草人':'scare','铁皮人':'tin','胆小狮':'lion','西方女巫':'witch','格琳达':'glinda','奥兹':'wizard','田鼠女王':'mouse','北方善女巫':'glinda'};
-const portraits=new Set(['dorothy','paw','scare','tin','lion','glinda','witch','wizard','mouse']);
+const roleIcon={'多萝西':'dorothy','稻草人':'scare','铁皮人':'tin','胆小狮':'lion','西方女巫':'witch','格琳达':'glinda','奥兹':'wizard','田鼠女王':'mouse','北方善女巫':'north'};
+const portraits=new Set(['north','dorothy','paw','scare','tin','lion','glinda','witch','wizard','mouse']);
 const shortTitles=chapters.map(ch=>ch.title);
 const journeys=["多萝西和小狗托托住在草原上的小屋里。大风来了！先找到托托，抱紧它，一起躲进安全的地方。", "小屋落进了神奇的奥兹国。多萝西想回家，要去翡翠城找魔法师奥兹。黄砖路上，谁会和我们一起走？", "稻草人想要智慧，铁皮人想要心，狮子想要勇气。前面有深沟，还有大河。一起想办法，谁也别落下！", "过了大河，大家来到红花田。花香会让人睡着！先把多萝西送到安全的地方，再想办法救醒狮子。", "大家终于见到奥兹。他答应帮忙，却先请大家去找西方女巫。朋友被困住了！我们一起把他们救回来。", "女巫消失了，伙伴们回到翡翠城。奥兹会兑现愿望吗？托托听见屏风后有声音，过去看看吧。", "气球飞走了，多萝西还没回家。朋友们陪她去南方找善良的格琳达。也许，回家的办法就在身边。"];
 const trailLines=[
@@ -69,14 +69,23 @@ function updateApproach(near){
  const w=wayfinding;if(mode!=='walk'||!w)return;
  $('#lens').hidden=!world||c===0&&s<2;const guide=$('#toMark'),going=!!world?.autoApproach&&!near;
  guide.hidden=near||!world;
+ if(w.beacon){
+  w.beacon.hidden=near;
+  if(!near){
+   const {x,y}=world.soundSpot();
+   const safe=x<.42?Math.min(.62,Math.max(y,($('.playhead').getBoundingClientRect().bottom+32)/innerHeight)):y;
+   w.beacon.style.left=(100*x)+'%';w.beacon.style.top=(100*safe)+'%';
+  }
+ }
  if(w.going!==going){
   w.going=going;guide.classList.toggle('going',going);
-  $('span',guide).textContent=going?'停一下':'带我去下一步';
+  $('span',guide).textContent=going?'停一下':w.beacon?'跟着声音走':'带我去下一步';
  }
  const nearby=near||going?null:world?.nearbyEncounter();
  const state=near||nearby?'near':'quiet';
- const stateKey=state+(nearby?.userData.encounter?.join('-')||'');if(w.state===stateKey)return;w.state=stateKey;
+ const stateKey=state+going+(nearby?.userData.encounter?.join('-')||'');if(w.state===stateKey)return;w.state=stateKey;
  const scene=$('.play');scene.dataset.approach=state;
+ if(w.beacon)goal(near?'到了！点下方「绕到树后看看」':going?'跟着咯吱声，走到大树旁':'点小喇叭，去大树后找找谁在响');
  const b=w.button;b.hidden=state==='quiet';
  if(b.hidden)return;
   const key=nearby?.userData.encounter.join('-'),here=key===c+'-'+s;
@@ -99,7 +108,7 @@ function rememberWalk(){if(mode==='walk'&&world){slot.travel=travelPoint();write
 window.addEventListener('pagehide',rememberWalk);
 function checkpoint(phase){Object.assign(slot,{c,s,phase,started:true});write()}
 function later(fn,ms){let t;function fire(){timers.delete(t);if(paused||document.hidden){t=setTimeout(fire,140);timers.add(t)}else fn()}t=setTimeout(fire,ms);timers.add(t);return t}
-function resetStep(){releaseStick();$("#response")?.replaceChildren();riverRescue=null;wayfinding=null;epoch++;locked=false;selected=false;progress=0;total=0;activeFarewell=-1;timers.forEach(clearTimeout);timers.clear();cancelAnimationFrame(ticker);taskCleanup();taskCleanup=()=>{};AudioBook.stopVoice()}
+function resetStep(){wayfinding?.beacon?.remove();$("#keyHelp")?.remove();releaseStick();$("#response")?.replaceChildren();riverRescue=null;wayfinding=null;epoch++;locked=false;selected=false;progress=0;total=0;activeFarewell=-1;timers.forEach(clearTimeout);timers.clear();cancelAnimationFrame(ticker);taskCleanup();taskCleanup=()=>{};AudioBook.stopVoice()}
 function art(k){return 'assets/'+(k==='road'?'cover':k)+'.webp'}
 function item(k){return 'assets/'+(portraits.has(k)?'p-':'item-')+k+'.webp'}
 function img(k){return '<img alt="" class="articon '+(portraits.has(k)?'portrait':'')+'" src="'+item(k)+'">'}
@@ -200,11 +209,12 @@ function wrong(b){AudioBook.fx('soft');b?.animate?.([{transform:'translateX(-2px
 function begin(ci,si,phase='walk',arrival=null){if(ci===0&&si===1&&phase==='walk'){si=0;arrival=null}const saved=arrival||(slot.c===ci&&slot.s===si&&slot.phase==='walk'&&phase==='walk'&&slot.travel?.c===ci&&slot.travel?.s===si?slot.travel:null);free(mode==='reward');c=ci;s=si;gold=0;lastTrailCue='';AudioBook.start();AudioBook.setEnabled(!slot.mute);AudioBook.setChapter(c);window.scrollTo(0,0);
  if(phase==='ending'){ending();return}if(phase==='reward'){reward();return}shell();refreshHeading();
  try{world=new OzWorld(board,{navigation:(d,near)=>{const token=c+'-'+s;
- if(s===3&&mode==='walk'&&d>7&&d<13&&lastTrailCue!==token){lastTrailCue=token;const [who,line]=trailLines[c];say(who,line,'沿路继续走，到伙伴身边再交谈。');read('trail-'+c)}
+ if(s===3&&c!==3&&c!==4&&mode==='walk'&&d>7&&d<13&&lastTrailCue!==token){lastTrailCue=token;const [who,line]=trailLines[c];say(who,line,'沿路继续走，到伙伴身边再交谈。');read('trail-'+c)}
  if(performance.now()-lastTravelWrite>1500){rememberWalk();lastTravelWrite=performance.now()}updateApproach(near)},
  riverStuck:()=>riverRescue?.(),
  encounter:(ci,si)=>{
   if(mode!=='walk'||paused)return;
+  if(ci===1&&si===3&&(c<1||c===1&&s<3))return;
   if(ci===c&&si===s){if(world.isNear())world.interact();else world.goToMark();return}
   const peek=encounterPreviews[ci+'-'+si];
   if(peek){say(peek[0],peek[1],'');read('peek-'+ci+'-'+si)}
@@ -223,11 +233,21 @@ function walk(initial=false){resetStep();mode='walk';checkpoint('walk');refreshH
   world.goToMark();go.blur();
  });
  wayfinding={button:go,first:c===0&&s===0,state:''};
+ if(world&&!touchControls()&&(initial||s===0)){
+  const hint=document.createElement('small');hint.id='keyHelp';hint.textContent='W ↑ 前进　S ↓ 后退　A D 左右　F 看向目标';
+  $('.playhead').append(hint);later(()=>hint.remove(),11000);
+ }
  const first=wayfinding.first;if(!first)$('#stick')?.classList.add('learned');
  goal(first?'去床边找托托':c===0&&s===2?'去见北方善女巫，穿上银鞋':c===0&&s===3?'踩响三块黄砖，走向玉米田':'去'+dest+'，'+encounters[c][s]);
  say(s===0?'旁白':'多萝西',s===0?journeys[c]:'往前走，去'+dest+'看看。','');
  if(c===1&&s===1&&world){
-  const st=chapters[c].steps[s];goal(st.guide);say(st.who,st.line,st.guide);read(['1-1','1-1-hint']);
+  const b=wayfinding.beacon=button($('.play'),'sound-spot','',()=>{
+   if(mode!=='walk'||paused||!world)return;
+   releaseStick();world.goToMark();b.blur();
+  });
+  b.setAttribute('aria-label','跟着咯吱声走到大树旁');
+  b.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg>';
+  const st=chapters[c].steps[s];goal('点小喇叭，去大树后找找谁在响');say(st.who,st.line,st.guide);read(['1-1','1-1-hint']);
  }else if(first)read(['walk-0-0',touchControls()?'walk-touch':'walk-keys']);
  else if(s===0)read('walk-'+c+'-0');else{$('.talk').classList.add('settled');spoken=['walk-'+c+'-'+s]}
  updateApproach(!world||world.isNear());
@@ -240,7 +260,7 @@ function finishTask(sound){if(locked||paused)return;locked=true;AudioBook.stopVo
   }else if(key==='1-0'&&world)later(celebrate,1050);
   else celebrate();
  }
- function advance(){if(e!==epoch)return;if((world?.lionLeap&&!world.lionLeap.landed)||(world?.searchTin&&!world.searchTin.done)||(world?.strawLift&&world.strawLift.time<4.5)||(reply&&AudioBook.speaking)){later(advance,150);return}board.classList.remove('phase-done');if(s===3){slot.best=Math.max(slot.best,c+1);reward()}else if(c===5&&s===2&&world?.plazaBalloon){offerBalloon()}else {s++;walk()}}later(advance,Math.max(reply?Math.max(2800,reply[1].length*125):0,world&&c===2&&s===0?11000:world&&c===1&&s===0?5700:world&&c===1&&s===1?3900:world&&c===1&&s===2?4600:world&&c===3&&s===0?4600:world&&c===3&&s===1?2350:world&&c===5&&s===0?2000:world&&c===5&&s===1?2200:world&&c===2&&s===2?5600:world&&c===0&&s===2?2250:c===2&&s===3?4200:c===5&&s===3?4300:(c===4&&s===2||c===2&&s===1)?1650:950))}
+ function advance(){if(e!==epoch)return;if((world?.encore?.kind==='stork'&&world.encore.time<6.75)||(world?.rescue&&c===3&&s===0&&world.rescue.time<6.55)||(world?.lionLeap&&!world.lionLeap.landed)||(world?.searchTin&&!world.searchTin.done)||(world?.strawLift&&world.strawLift.time<4.5)||(reply&&AudioBook.speaking)){later(advance,150);return}board.classList.remove('phase-done');if(s===3){slot.best=Math.max(slot.best,c+1);reward()}else if(c===5&&s===2&&world?.plazaBalloon){offerBalloon()}else {s++;walk()}}later(advance,Math.max(reply?Math.max(2800,reply[1].length*125):0,world&&c===2&&s===0?11000:world&&c===1&&s===0?5700:world&&c===1&&s===1?3900:world&&c===1&&s===2?4600:world&&c===3&&s===0?6750:world&&c===3&&s===1?2350:world&&c===5&&s===0?2000:world&&c===5&&s===1?2200:world&&c===2&&s===2?5600:world&&c===0&&s===2?2250:c===2&&s===3?6850:c===5&&s===3?4300:(c===4&&s===2||c===2&&s===1)?1650:950))}
 function offerBalloon(){
  const tools=$('#tools');mode='balloon';$('.talk').classList.add('settled');tools.replaceChildren();
  const next=()=>{s++;walk()};
@@ -273,7 +293,12 @@ function choiceIcon(label){
 }
 function spot(cls,label,x,y,fn){const b=button($('#tools'),cls,choiceIcon(label),fn);b.setAttribute('aria-label',label);b.dataset.name=label;return b}
 function rack(){let r=document.createElement('div');r.className='rack';$('#tools').append(r);return r}
-function action(){resetStep();delete $('.play').dataset.approach;mode='action';checkpoint('action');refreshHeading();board.classList.remove('phase-done');$('#tools').innerHTML='';let st=chapters[c].steps[s],q=st.puzzle;world?.action(s);
+function action(roared=false){resetStep();delete $('.play').dataset.approach;mode='action';checkpoint('action');refreshHeading();board.classList.remove('phase-done');$('#tools').innerHTML='';let st=chapters[c].steps[s],q=st.puzzle;if(!roared)world?.action(s);
+ if(c===1&&s===3&&!roared){
+  locked=true;goal('听！谁在林子里？');say('胆小狮','嗷呜……','');
+  if(world)world.roarAt=world.elapsed;AudioBook.roar();
+  later(()=>action(true),1320);return;
+ }
  const zoomed=!world;if(zoomed)stageArt(st.art);else $('#illustration').innerHTML='';
  if(world&&c===1&&s===1){
   goal('绕到树后，看看是谁在响');say('','咯吱，咯吱……','');finishTask('soft');return
@@ -441,7 +466,7 @@ function companionMap(){
  return '<div class="map-companions">'+names.map((name,i)=>{
   const met=slot.best>=2||slot.c===1&&slot.s>[0,2,3][i];
   const now=slot.c===1&&[0,1,3][i]===(slot.s===2?1:slot.s)&&mode!=='reward';
-  return '<div class="'+(met?'met':now?'here':'ahead')+'">'+(i===1&&!met&&!(slot.c===1&&slot.s===2)?stampIcon(0):medal(['scare','tin','lion'][i]))+'<span><b>'+name+'</b><small>'+places[i]+' · '+(met?'已同行':now?'在这里':'待相遇')+'</small></span></div>';
+  return '<div class="'+(met?'met':now?'here':'ahead')+'">'+(medal(['scare','tin','lion'][i]))+'<span><b>'+name+'</b><small>'+places[i]+' · '+(met?'已同行':now?'在这里':'待相遇')+'</small></span></div>';
  }).join('')+'</div>';
 }
 function chapterTiles(finished=-1){
