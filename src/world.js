@@ -336,19 +336,23 @@ class OzWorld{
    const blend=T.MathUtils.smoothstep(this.pickup.time,0,.52);
    this.camera.position.lerp(focus.clone().add(V(-.94,.62,2.45)),blend);look.lerp(focus,blend);
   }
-  if(this.chapter===1&&this.step===0&&!this.sceneryOnly&&this.mark&&Math.hypot(this.pos.x-this.mark.x,this.pos.z-this.mark.z)<4.8){
+  if(this.chapter===1&&this.step===0&&!this.sceneryOnly&&this.mark&&Math.hypot(this.pos.x-this.mark.x,this.pos.z-this.mark.z)<5.8){
    const focus=this.mark.clone().add(V(.38,1.05,-.18));
    const eye=focus.clone().add(V(-3.22,.42,2.55).multiplyScalar(portrait?1.49:1));
    eye.y=Math.max(eye.y,this.footing(eye.x,eye.z)+.85);
-   this.camera.position.copy(eye);look.copy(focus);
+   const blend=action?1:1-T.MathUtils.smoothstep(Math.hypot(this.pos.x-this.mark.x,this.pos.z-this.mark.z),1.7,5.8);
+   this.camera.position.lerp(eye,blend);look.lerp(focus,blend);
   }
   if(trail&&this.chapter===1&&this.step===1&&localD<106&&this.pos.x-roadX(localD)>1.2&&preset===0){
    // Leave the corn on the far side of the actors.
-   this.camera.position.copy(aim).add(V(-5.75,2.18,3.6));look.copy(aim).add(V(.44,.22,-1));
+   const blend=T.MathUtils.smoothstep(this.pos.x-roadX(localD),1.2,2.9)*(1-T.MathUtils.smoothstep(localD,101,106));
+   this.camera.position.lerp(aim.clone().add(V(-5.75,2.18,3.6)),blend);
+   look.lerp(aim.clone().add(V(.44,.22,-1)),blend);
   }
-  if(this.chapter===1&&this.step===2&&!this.sceneryOnly&&this.pos.distanceTo(this.mark)<3){
-   this.camera.position.set(3.4,1.68,this.country.offset-119.8);
-   look.set(-.57,1,this.country.offset-121.05);
+  if(this.chapter===1&&this.step===2&&!this.sceneryOnly&&this.pos.distanceTo(this.mark)<5){
+   const blend=action?1:1-T.MathUtils.smoothstep(this.pos.distanceTo(this.mark),1.7,5);
+   this.camera.position.lerp(V(3.4,1.68,this.country.offset-119.8),blend);
+   look.lerp(V(-.57,1,this.country.offset-121.05),blend);
   }
   if(this.chapter===2&&this.step===2&&!this.sceneryOnly){
    const distance=clamp(this.country.offset-this.pos.z-2,232,246),bank=this.country.offset-distance,span=this.camera.aspect<1.1?12:8.2;
@@ -1249,7 +1253,14 @@ class OzWorld{
    rider.root.rotation.y=drift?Math.PI*(1-drift):Math.PI;rider.sh.visible=false;
   }
   if(this.strandedTime>5.92&&!AudioBook.speaking&&!this.riverIntroSent&&this.mode==='action'){this.riverIntroSent=true;this.cb.riverStuck?.()}
-  if(this.mode==='action'){const focus=crossZ-2.9*drift;
+  if(this.mode==='action'&&!this.riverSailing){
+   // Include the builders and the raft in one frame before launching.
+   const focus=this.friends[3].root.position.clone().lerp(raft.position,.52);
+   focus.y+=.72;
+   const scale=clamp(1.25/this.camera.aspect,1,2.6);
+   this.camera.position.copy(focus).add(V(-7.3,4.25,4.35).multiplyScalar(scale));
+   this.camera.lookAt(focus);
+  }else if(this.mode==='action'){const focus=crossZ-2.9*drift;
    const scale=clamp(1.10/this.camera.aspect,1,2.04);
    this.camera.position.set(x-.38-(6.92+1.7*drift)*scale,.54+(3.06+drift)*scale,focus+(5.2-2.4*drift)*scale);this.camera.lookAt(x-.38,.54,focus)}
  }

@@ -74,10 +74,10 @@ export function stageDialogue(w,dt){
   cut(b.position.clone().add(new Vector3(.38,1.28,.36)),1.26,1.06,5.42);return;
  }
  if(key==='5-2'&&b===straw){
-  cut(b.position.clone().lerp(a.position,.48).add(new Vector3(0,1,0)),.36,.72,-3.96);return;
+  cut(b.position.clone().lerp(a.position,.48).add(new Vector3(0,1,0)),.55,1.15,4.40);return;
  }
  if(key==='5-0'){
-  cut(b.position.clone().add(new Vector3(.08,1.10,.44)),1.34,.57,3.74);return;
+  cut(b.position.clone().lerp(a.position,.42).add(new Vector3(0,1.06,0)),-2.52,.87,3.66);return;
  }
  if(key==='6-2'){
   cut(b.position.clone().lerp(a.position,.55).add(new Vector3(0,1.01,0)),5.04,1.46,1.2);return;
