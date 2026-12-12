@@ -1,3 +1,4 @@
+import {refineCast,performCast,refineQueen} from './cast-performance.js';
 import {westernWitch,gingerCat} from './story-actors.js';
 import * as T from 'three';
 import {porcelainCup} from './porcelain.js';
@@ -112,6 +113,7 @@ function fieldMouse(parent,queen=false){
  const tail=[V(0,.12,-.20),V(.046,.055,-.32),V(.14,.032,-.43),V(.24,.05,-.49)];
  for(let i=1;i<tail.length;i++)beam(g,'#b08879',tail[i-1],tail[i],.027-i*.005);
  if(queen){g.userData.speak=mouth(g,.151,.252,.026,.019);shape(g,'pole','#c4a157',[0,.318,.15],[.143,.052,.143]);for(let n=0;n<5;n++)shape(g,'cone','#e8c775',[.054*Math.cos(n*1.257),.368,.15+.054*Math.sin(n*1.257)],[.051,.093,.051])}
+ if(queen)refineQueen(g);
  g.rotation.y=.42;return g
 }
 function showman(parent,x,z){
@@ -175,12 +177,15 @@ function rescuingStork(parent){
 }
 class OzWorld{
  constructor(host,cb){this.host=host;this.cb=cb;this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(49,16/9,.1,140);
- this.renderer=new T.WebGLRenderer({alpha:false,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.07;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.domElement.className='worldCanvas';host.prepend(this.renderer.domElement);
- this.skylight=new T.HemisphereLight('#edf7ff','#c7b994',1.64);this.scene.add(this.skylight);this.sun=new T.DirectionalLight('#ffe2b5',2.0);this.sun.position.set(-6,10,4);this.scene.add(this.sun.target);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-21,right:21,top:22,bottom:-22,near:.3,far:85});this.sun.shadow.normalBias=.012;this.sun.shadow.bias=-.00012;this.scene.add(this.sun);
+ this.renderer=new T.WebGLRenderer({alpha:false,antialias:true,powerPreference:'high-performance'});this.compact=matchMedia("(pointer:coarse)").matches;this.renderer.setPixelRatio(Math.min(devicePixelRatio,this.compact?1.35:1.7));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.07;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.domElement.className='worldCanvas';host.prepend(this.renderer.domElement);
+ this.skylight=new T.HemisphereLight('#edf7ff','#c7b994',1.64);this.scene.add(this.skylight);this.sun=new T.DirectionalLight('#ffe2b5',2.0);this.sun.position.set(-6,10,4);this.scene.add(this.sun.target);this.sun.castShadow=true;this.sun.shadow.mapSize.setScalar(this.compact?1024:2048);Object.assign(this.sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.3,far:85});this.sun.shadow.normalBias=.012;this.sun.shadow.bias=-.00012;this.scene.add(this.sun);
+ this.edgeLight=new T.DirectionalLight('#fff4d6',.66);
+ this.edgeLight.position.set(8,4,-12);this.scene.add(this.edgeLight);
+ this.viewMode=0;
  this.floor=group(this.scene);this.props=group(this.scene);this.stage=group(this.scene);this.party=group(this.scene);this.friends=[];this.mixers=[];this.pos=V();this.keys=new Set();this.heading=0;this.angle=0;this.zoom=1;this.height=0;this.speedY=0;this.chapter=-1;this.camDelta=V();this.frameTime=performance.now();this.elapsed=0;this.events=new AbortController();this.resize=new ResizeObserver(()=>this.fit());this.resize.observe(host);this.country=new Countryside(this.scene);this.clearDistance=new URLSearchParams(location.search).get('mountains')!=='mist';this.butterflies=new Butterflies(this.scene);this.solid=(x,z,r=.23)=>this.country.blocked(x,z,r)||(this.screen&&Math.abs(x-this.screen.position.x)<1.12+r&&Math.abs(z-this.screen.position.z)<.29+r)||['water','gap'].includes(this.crossing(x,z));this.cottage=farmhouse();this.country.group.add(this.cottage);this.cottage.position.set(-.85,.05,-4);this.pitch=.12;this.controls();this.fit();
  const hdr=new T.TextureLoader().load(worldMedia.cumulus,()=>{
   if(this.closed){hdr.dispose();return}hdr.mapping=T.EquirectangularReflectionMapping;hdr.colorSpace=T.SRGBColorSpace;
-  const pmrem=new T.PMREMGenerator(this.renderer);this.skyLightMap=pmrem.fromEquirectangular(hdr);this.scene.environment=this.skyLightMap.texture;this.scene.environmentIntensity=.42;pmrem.dispose();hdr.dispose();
+  const pmrem=new T.PMREMGenerator(this.renderer);this.skyLightMap=pmrem.fromEquirectangular(hdr);this.scene.environment=this.skyLightMap.texture;this.scene.environmentIntensity=.54;pmrem.dispose();hdr.dispose();
  });
  this.ready=Promise.all(castNames.map(model)).then(gs=>{if(this.closed)return;gs.forEach((g,i)=>{let root=group(this.party),pivot=group(root),skin=g.scene.clone(true);pivot.add(skin);
  if(i===3){
@@ -249,6 +254,7 @@ class OzWorld{
   }
  }
  if(i===0){f.basket=[];skin.traverse(n=>{if(/Basket|Wicker/.test(n.name))f.basket.push(n)})}
+ refineCast(f,i);
  });this.applyFootwear();this.place(true)});
  this.tick=this.tick.bind(this);this.raf=requestAnimationFrame(this.tick)}
  fit(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
@@ -259,9 +265,11 @@ class OzWorld{
   const phoneRoom=portrait&&!this.sceneryOnly&&this.chapter===0&&this.step===0;
   const fov=phoneRoom?83:49;
   if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix()}
-  const cameraYaw=this.angle+(action?.32:0);
-  const radius=this.zoom*(action?5.9:5.2)*(portrait&&action?1.70:this.camera.aspect<1.35?1.13:1);
-  const aim=this.pos.clone();aim.y=this.country.height(aim.x,aim.z)+1.03;const dest=aim.clone().add(V(Math.sin(cameraYaw)*Math.cos(this.pitch)*radius,Math.sin(this.pitch)*radius+.30,Math.cos(cameraYaw)*Math.cos(this.pitch)*radius));
+  const preset=this.mode==='walk'&&!this.sceneryOnly&&!phoneRoom?this.viewMode:0;
+  const cameraYaw=action&&this.viewMode===1?this.angle-1.15+.32:this.angle+(action?.32:0);
+  const tilt=preset===2?Math.min(1.22,this.pitch+.55):this.pitch;
+  const radius=this.zoom*(action?5.9:preset===2?9.6:preset===1?6.4:5.2)*(portrait&&action?1.70:this.camera.aspect<1.35?1.13:1);
+  const aim=this.pos.clone();aim.y=this.country.height(aim.x,aim.z)+1.03;const dest=aim.clone().add(V(Math.sin(cameraYaw)*Math.cos(tilt)*radius,Math.sin(tilt)*radius+.30,Math.cos(cameraYaw)*Math.cos(tilt)*radius));
   dest.y=Math.max(dest.y,this.country.height(dest.x,dest.z)+.5);
   const localD=this.country.offset-aim.z;
   const indoors=Math.abs(aim.x+.85)<3.72&&Math.abs(localD-4)<2.90;
@@ -289,6 +297,10 @@ class OzWorld{
     if(best>=radius-.3)break;
    }
   }
+  if(portrait&&!indoors&&dest.distanceTo(aim)<3.3){
+   // Narrow screens need a clear view over the companion nearest the camera.
+   dest.copy(aim).add(V(Math.sin(cameraYaw)*2.55,3.18,Math.cos(cameraYaw)*2.55));
+  }
   this.camera.position.copy(dest);
   const look=aim.clone().add(V(-1.40*Math.sin(cameraYaw),indoors?.07:.20,-1.40*Math.cos(cameraYaw)));
   if(phoneRoom&&!action){
@@ -309,7 +321,7 @@ class OzWorld{
   }
   if(this.chapter===1&&this.step===0&&!this.sceneryOnly&&this.mark&&Math.hypot(this.pos.x-this.mark.x,this.pos.z-this.mark.z)<4.8){
    const focus=this.mark.clone().add(V(.38,1.05,-.18));
-   const eye=focus.clone().add(V(-3.65,.68,2.95));
+   const eye=focus.clone().add(V(-3.22,.42,2.55).multiplyScalar(portrait?1.49:1));
    eye.y=Math.max(eye.y,this.footing(eye.x,eye.z)+.85);
    this.camera.position.copy(eye);look.copy(focus);
   }
@@ -348,13 +360,17 @@ class OzWorld{
    const distance=13.2*this.zoom;
    this.camera.position.copy(look).add(V(Math.sin(cameraYaw)*distance,(Math.sin(this.pitch)-.17)*distance*.65,Math.cos(cameraYaw)*distance));
   }
+  if(action&&!this.sceneryOnly&&this.chapter===5&&this.step===1){
+   look.copy(this.mark).add(V(0,1.12,-.82));
+   this.camera.position.copy(look).add(V(-.45,1.16,portrait?8.35:5.9));
+  }
   if(action&&this.chapter===4&&!this.sceneryOnly){
    if(this.step===1&&this.shoes){
     look.copy(this.shoes.position).add(V(0,.35,0));
     this.camera.position.copy(look).add(V(-1.65,1.12,-1.20));
    }else if(this.step===2&&this.witch){
     look.copy(this.witch.position).add(V(-.65,.96,.15));
-    this.camera.position.copy(look).add(V(-2.89,.88,-1.84));
+    this.camera.position.copy(look).add(V(-2.89,.88,-1.84).multiplyScalar(portrait?1.66:1));
    }
   }
   this.camera.lookAt(look);
@@ -374,24 +390,36 @@ class OzWorld{
   const late=this.sunset||localD<12,wood=localD>=126&&localD<192,field=valleyWeight(localD);
   const grove=T.MathUtils.smoothstep(localD,120,142)*(1-T.MathUtils.smoothstep(localD,176,196));
   this.sun.position.copy(aim).add(this.sunset?V(6.15,5.16,-30):indoors?V(-23,11,-12):late?V(30,15,13):V(-27,31,17).lerp(V(23,28,19),grove).lerp(V(-29,14,-23),field));this.sun.target.position.copy(aim);
-  this.sun.color.set(this.sunset?'#ffab63':indoors?'#ffda9e':late?'#ffe0b1':wood?'#fff0cf':'#fff5df');this.sun.color.lerp(new T.Color('#ffdfae'),field);this.sun.intensity=indoors?4.95:this.sunset?3.45:late?2.63:2.23+.68*field;
+  this.sun.color.set(this.sunset?'#ffab63':indoors?'#ffda9e':late?'#ffe0b1':wood?'#fff0cf':'#fff5df');this.sun.color.lerp(new T.Color('#ffdfae'),field);this.sun.intensity=indoors?4.95:this.sunset?3.45:late?2.76:2.48+.65*field;
   this.country.mountains.scale.y=this.sunset?.36:1;this.country.evening.value=this.sunset?.94:indoors?.37:.44*field;
   this.scene.fog.color.set(this.sunset?'#e5b69d':'#dae2d9');
   this.scene.fog.color.lerp(new T.Color('#e4c6bf'),field);this.scene.fog.density=this.clearDistance?0:.00165+.0004*field;this.country.mountains.material.userData.clarity.value=Number(this.clearDistance);
   
   this.country.animate(this.elapsed);this.cottage.userData.breeze?.(this.elapsed,this.sunset);
-  this.skylight.color.set(this.sunset?'#ffccb0':'#edf7ff');
-  this.skylight.groundColor.set(this.sunset?'#c98982':'#c7b994');
-  this.skylight.intensity=this.sunset?.97:indoors?.97:wood?1.36:1.66;
+  // Keep detail in the shade and let low sunlight rim the silhouettes.
+  this.renderer.toneMappingExposure=this.sunset?1.04:indoors?1.16:1.08;
+  this.edgeLight.color.set(this.sunset?'#ffad62':indoors?'#ffcf89':'#fff1ca');
+  this.edgeLight.intensity=this.sunset?1.07:indoors?.28:.58+.23*grove;
+  this.skylight.color.set(this.sunset?'#ffccb0':'#d8e9ff');
+  this.skylight.groundColor.set(this.sunset?'#c98982':'#c9b69b');
+  this.skylight.intensity=this.sunset?.94:indoors?.99:1.47-.29*grove;
 
  }
  setScenicSky(){
   const banks=cloudBanks();banks.position.set(0,19.8,this.country.offset-53);banks.scale.set(78,24,96);this.stage.add(banks);
  }
+ cycleView(){
+  // Preserve the player's manual yaw when switching back to the walking camera.
+  const offsets=[0,1.15,0];
+  this.angle-=offsets[this.viewMode];
+  this.viewMode=(this.viewMode+1)%offsets.length;
+  this.angle+=offsets[this.viewMode];
+  return this.viewMode;
+ }
  isNear(){return Math.hypot(this.pos.x-this.mark.x,this.pos.z-this.mark.z)<(this.chapter===0&&this.step===0?.52:1.55)&&clearWalk((x,z)=>this.country.blocked(x,z,.05),this.pos,this.mark)}
  interact(){const other=this.mode==='walk'&&!this.isNear()&&this.nearbyEncounter();if(other){this.cb.encounter?.(...other.userData.encounter);return true}if(this.mode==='walk'&&this.isNear()&&!this.busy){this.busy=true;this.target=null;this.pos.y=this.footing(this.pos.x,this.pos.z);this.cb.arrive();return true}return false}
  load(c,s){this.chapter=c;this.gestureTime=0;this.puppyStart=null;this.collected=0;this.lastStep=0;this.age=0;this.setWalk(s,true)}
- setWalk(s,initial=false){this.cottage.position.y=.05;this.cottage.rotation.z=0;this.party.position.y=0;this.brickRun=null;this.pickup=null;this.shoeTime=null;this.landing=null;this.step=s;this.lionLeap=null;this.strawLift=null;this.searchTin=null;this.heardTin=false;this.nextCreak=0;this.busy=false;this.mode='walk';this.stage.visible=true;this.floor.visible=true;this.party.visible=true;this.props.visible=true;this.rail=null;this.target=null;this.keys.clear();this.destination=null;this.route=[];this.walkingTo=null;this.height=0;this.speedY=0;this.pos.y=0;
+ setWalk(s,initial=false){this.cottage.position.y=.05;this.cottage.rotation.z=0;this.party.position.y=0;this.brickRun=null;this.pickup=null;this.shoeTime=null;this.landing=null;this.step=s;this.farewell=null;this.lionLeap=null;this.strawLift=null;this.searchTin=null;this.heardTin=false;this.nextCreak=0;this.busy=false;this.mode='walk';this.stage.visible=true;this.floor.visible=true;this.party.visible=true;this.props.visible=true;this.rail=null;this.target=null;this.keys.clear();this.destination=null;this.route=[];this.walkingTo=null;this.height=0;this.speedY=0;this.pos.y=0;
  const key=rooms[this.chapter][s];this.amount=0;const [x,z]=routes[this.chapter][s];this.mark=V(x,0,z);
  const previous=this.country.offset, next=stopDistance(this.chapter,s)+z;this.country.offset=next;
  if(this.chapter===1&&s===0)this.mark.x=roadX(next-z)+3.78;
@@ -402,7 +430,7 @@ class OzWorld{
  if(!initial&&this.chapter===0&&s===2&&this.rideKind==='flight'){this.pos.set(-.85,.17,this.country.offset-8.7);this.angle=.12;this.rideKind=null;this.place(true)}
  else if(!initial){const dz=next-previous;this.pos.z+=dz;this.camera.position.z+=dz;this.friends.forEach(f=>f.root.position.z+=dz)}
  this.prepareSet(key);this.autoApproach=false;
- if(initial){this.pos.set(.28,0,s===0&&this.chapter===0?this.country.offset-3.20:this.mark.z+6);this.angle=.04;this.zoom=1;this.heading=Math.PI}this.country.stream(this.pos.x,this.pos.z);
+ if(initial){this.viewMode=0;this.pos.set(this.chapter===1&&s===1?roadX(next-this.mark.z-6):.28,0,s===0&&this.chapter===0?this.country.offset-3.20:this.mark.z+6);this.angle=.04;this.zoom=1;this.heading=Math.PI}this.country.stream(this.pos.x,this.pos.z);
  this.clear(this.stage);this.clear(this.props);this.landmarks=[];this.cups=[];this.marker=group(this.stage,x,.035,z);
  this.crystal=waystar(this.marker);this.crystal.position.y=.77;this.buildProps();this.persistentProps();this.settle(this.mark);this.marker.position.x=this.mark.x;this.marker.position.z=this.mark.z;this.mark.y=this.footing(this.mark.x,this.mark.z);this.marker.position.y=this.mark.y+.035;
  this.tokens=[];
@@ -429,7 +457,7 @@ class OzWorld{
   for(const entry of this.worldPropSets||[])if(entry.root.visible)candidates.push(...entry.root.children.map(child=>{child.userData.encounter=entry.root.userData.encounter;return child}));
   return candidates.map(root=>{const at=root.getWorldPosition(V());return {root,d:Math.hypot(at.x-this.pos.x,at.z-this.pos.z)}}).filter(e=>e.d<2.5).sort((a,b)=>a.d-b.d)[0]?.root;
  }
- buildProps(){this.fairy=null;this.showman=null;this.lionAwake=false;this.screen=null;this.shutters=[];this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
+ buildProps(){this.fairy=null;this.showman=null;this.lionAwake=false;this.screen=null;this.shutters=[];this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.bugPath=null;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
  if(c===1&&s===2){
   const x=routes[1][1][0]+1.35,z=this.country.offset-stopDistance(1,1);
   const bug=this.ladybug=group(this.props);bug.visible=false;
@@ -491,7 +519,10 @@ class OzWorld{
   shoe.rotation.y=-1.28;shoe.scale.setScalar(.84);
   const surface=shoe.children[2].material.clone();surface.metalness=.64;surface.roughness=.22;surface.color.set('#eaf3ff');shoe.children[2].material=surface;
  }
- if(c===5&&s<2){
+ if(c===5&&s===1){
+  const x=this.mark.x-.2,z=this.mark.z-2.4;this.showman=showman(this.props,x,z);this.showman.position.y=this.footing(x,z);this.showman.rotation.y=.15;
+ }
+ if(c===5&&s===0){
   const x=this.mark.x+1.8,z=this.mark.z-1.3,screen=this.screen=group(this.props,x,this.footing(x,z),z);screen.userData.spot='屏风';
   for(let n=-1;n<=1;n++){
    const leaf=group(screen,n*.66-.31,0,0);this.shutters.push(leaf);leaf.rotation.y=n*.24+(s===1?-.94:0);
@@ -590,7 +621,12 @@ class OzWorld{
    occupied.push({p,r:radii[i]});
   }
  }
- offset(i){if(this.mode==='action'&&i)return V([0,.64,-1.33,1.52,-2.16][i],0,[0,-.41,-.55,-.51,.12][i]);return i?V([0,.67,-1.04,1.13,-1.70][i],0,[0,.43,.66,1.07,1.34][i]):V()}
+ offset(i){
+  if(this.chapter===6&&this.step===2&&this.mode==='action'&&i){
+   // Keep a clear space between Glinda and the group during the goodbyes.
+   return V([0,.72,-1.5,1.47,-1.25][i],0,[0,.75,-.72,.06,1.27][i]);
+  }
+  if(this.mode==='action'&&i)return V([0,.64,-1.33,1.52,-2.16][i],0,[0,-.41,-.55,-.51,.12][i]);return i?V([0,.67,-1.04,1.13,-1.70][i],0,[0,.43,.66,1.07,1.34][i]):V()}
  applyFootwear(){
   const girl=this.friends[0];if(!girl?.joints)return;
   if(!girl.slippers){girl.slippers=[];
@@ -689,7 +725,7 @@ class OzWorld{
   at.y=T.MathUtils.lerp(lift.pole.y+.078*liftUp,this.footing(at.x,at.z),land);
   straw.sh.visible=land>.96;straw.root.rotation.y=strawFrameYaw;straw.pivot.rotation.set(.035*reach,0,0);
   poseStrawArms(straw,0,t);supportedSleeves(straw,1-clearBar,t);
-  const stand=at.clone().addScaledVector(face,.265+.88*back);
+  const stand=at.clone().addScaledVector(face,.39+.82*back);
   this.pos.lerpVectors(lift.from,stand,S(t,0,.94));this.pos.y=this.footing(this.pos.x,this.pos.z);
   this.heading=Math.PI-.72;girl.root.position.copy(this.pos);girl.root.rotation.y=this.heading;
   girl.pivot.rotation.x=.045*reach;
@@ -706,8 +742,8 @@ class OzWorld{
    girl.joints['Hip'+suffix].rotation.x=side*.36*Math.sin(t*9)*(1-S(t,.7,1)+Math.sin(Math.PI*back));
   }
   const focus=at.clone().lerp(this.pos,.42);focus.y=this.pos.y+1.04;
-  const k=Math.max(1,1/this.camera.aspect);
-  this.camera.position.copy(focus).add(V(-3.3*k,.52,-.55*k));this.camera.lookAt(focus);
+  const k=Math.max(1,.85/this.camera.aspect);
+  this.camera.position.copy(focus).add(V(-2.53*k,.43,-1.95*k));this.camera.lookAt(focus);
  }
  carryAcross(dt){
   // Three rides, two empty returns. Only the lion and the current riders leave a bank.
@@ -769,6 +805,12 @@ class OzWorld{
  if(c===2&&s===1){this.bridgeMoving=true;AudioBook.fx('wood')}if(c===4&&s===2){this.melting=true;this.splash=group(this.stage);let a=this.pos.clone().add(V(0,.88,0));for(let i=0;i<26;i++){let o=shape(this.splash,'egg','#9ad4e1',a.toArray(),[.033,.053,.033]);o.userData.v=V((this.witch.position.x-a.x)*1.8+Math.sin(i)*.67,2.5+(i%4)*.27,(this.witch.position.z-a.z)*1.8+Math.cos(i)*.64)}}if(c===2&&s===3){this.encore={kind:'stork',time:0,...rescuingStork(this.stage)};AudioBook.fx('bird')}
  if(c===5&&s===3){this.encore={kind:'balloon',time:0,balloon:this.plazaBalloon,origin:this.plazaBalloon.position.clone(),puppy:this.friends[1].root.position.clone()};this.friends[1].root.visible=true}
  if(c===6&&s===3)this.goodbye=true}
+ homeAtDusk(){
+  this.sceneryOnly=true;this.sunset=true;this.load(0,0);this.goodbye=true;this.worldProps.visible=false;
+  this.party.visible=false;this.marker.visible=false;this.props.visible=false;
+  this.pos.set(1,0,this.country.offset+7);this.angle=.16;this.pitch=.17;this.zoom=1.13;
+  this.country.stream(1,this.pos.z);this.follow(0,true);
+ }
  startRide(kind,onProgress,onDone){
   this.party.position.y=0;this.cottage.position.y=.05;this.cottage.rotation.z=0;this.pickup=null;
   this.mode='ride';this.butterflies.root.visible=false;this.keys.clear();this.clear(this.stage);this.rideKind=kind;this.country.group.visible=kind==='cart';this.floor.visible=kind==='cart';this.party.visible=kind==='cart';
@@ -841,7 +883,11 @@ class OzWorld{
   const crossing=this.crossing(x,z);return crossing==='bridge'?(.40-.014*(d-234.25)):crossing==='stones'?.065:this.country.height(x,z)}
  setDestination(goal){
   this.stalledFor=0;this.destination=goal.clone();this.longRoute=Math.hypot(goal.x-this.pos.x,goal.z-this.pos.z)>36;this.route=walkingRoute(this.solid,this.pos,goal,this.autoApproach&&!(this.chapter===0&&this.step===0)?.9:.3);
-  this.target=this.route.shift()||null;if(!this.target)this.destination=null;
+  this.target=this.route.shift()||null;
+  if(!this.target){
+   this.destination=null;
+   if(this.autoApproach){this.autoApproach=false;this.cb.obstacle?.('path')}
+  }
  }
  escort(f,i,dest,dt){
   const pos=f.root.position,oldX=pos.x,oldZ=pos.z;
@@ -894,7 +940,7 @@ class OzWorld{
   this.fairy?.userData.speak?.(jaw(this.chapter===0?'北方善女巫':'格琳达'));
   this.witch?.userData.pose(this.elapsed,jaw('西方女巫'),this.melting?1:0);
  }
- tick(now){this.raf=requestAnimationFrame(this.tick);let dt=Math.min(.065,(now-this.frameTime)/1000);this.frameTime=now;if(this.paused||document.hidden||!this.host.isConnected||!this.key)return;this.speakPose();if(this.landing){this.landingTick(dt);return}if(this.balloonFlight){this.balloonTick(dt);return}if(this.mode==='ride'){this.rideTick(dt);return}this.angle+=dt*1.65*(Number(this.keys.has('KeyR'))-Number(this.keys.has('KeyQ')));if(this.tourOrbit>0){const step=Math.min(this.tourOrbit,dt*.71);this.angle+=step;this.tourOrbit-=step;if(!this.tourOrbit)this.onOrbitEnd?.()}
+ tick(now){this.raf=requestAnimationFrame(this.tick);let dt=Math.min(.065,(now-this.frameTime)/1000);this.frameTime=now;if(this.paused||document.hidden||!this.host.isConnected||!this.key||this.friends.length<castNames.length)return;this.speakPose();if(this.landing){this.landingTick(dt);return}if(this.balloonFlight){this.balloonTick(dt);return}if(this.mode==='ride'){this.rideTick(dt);return}this.angle+=dt*1.65*(Number(this.keys.has('KeyR'))-Number(this.keys.has('KeyQ')));if(this.tourOrbit>0){const step=Math.min(this.tourOrbit,dt*.71);this.angle+=step;this.tourOrbit-=step;if(!this.tourOrbit)this.onOrbitEnd?.()}
  this.gestureTime=Math.max(0,(this.gestureTime||0)-dt);this.elapsed+=dt;let t=this.elapsed,walk=this.mode==='walk',motion=false;
  if(walk){let dir=V((this.keys.has('KeyD')||this.keys.has('ArrowRight')?1:0)-(this.keys.has('KeyA')||this.keys.has('ArrowLeft')?1:0),0,(this.keys.has('KeyS')||this.keys.has('ArrowDown')?1:0)-(this.keys.has('KeyW')||this.keys.has('ArrowUp')?1:0));
  if(dir.lengthSq()){dir.applyAxisAngle(V(0,1,0),this.angle);this.target=this.destination=null;this.autoApproach=false}
@@ -1005,7 +1051,9 @@ class OzWorld{
  }else if(i===2){f.pivot.rotation.y=0;f.pivot.rotation.z=0;
   poseStrawArms(f,0,t,moving?Math.sin(f.stride)*.36:0);
  }
- if(f.joints)performGesture(f,this,moving,dt,t);else f.limbs.forEach(([leg,base,rot])=>{let swing=moving?Math.sin(f.stride+(base.x>0?0:Math.PI)+(base.z>0?Math.PI:0)):0;leg.position.z=base.z+swing*.094;leg.position.y=base.y+Math.max(0,swing)*.043;leg.rotation.x=rot.x+swing*.14});f.sh.scale.setScalar(1-this.height*.1)});
+ if(f.joints)performGesture(f,this,moving,dt,t);else f.limbs.forEach(([leg,base,rot])=>{let swing=moving?Math.sin(f.stride+(base.x>0?0:Math.PI)+(base.z>0?Math.PI:0)):0;leg.position.z=base.z+swing*.094;leg.position.y=base.y+Math.max(0,swing)*.043;leg.rotation.x=rot.x+swing*.14});
+ performCast(f,i,this,moving,dt,t);
+ f.sh.scale.setScalar(1-this.height*.1)});
  if(this.shoeTime!==null&&this.shoeTime!==undefined){
   const prev=this.shoeTime;this.shoeTime+=dt;const t=this.shoeTime,girl=this.friends[0];
   if(girl?.joints){const feet=girl.joints.AnkleL.getWorldPosition(V()).lerp(girl.joints.AnkleR.getWorldPosition(V()),.5);feet.y-=.10;
@@ -1016,6 +1064,10 @@ class OzWorld{
  }
  if(this.friends[4]?.napping)this.restLion(this.friends[4]);
  this.separateParty();if(this.cart)this.updateRopes();
+ if(this.mode==='action'&&this.chapter===6&&this.step===2&&this.fairy){
+  this.fairy.position.set(this.mark.x+2.45,.09,this.mark.z-1.87);
+ }
+ if(this.mode==='action'&&this.chapter===5&&this.step===1&&this.friends[3])this.friends[3].root.rotation.y=-.25;
  if(this.openScreen)this.shutters.forEach((leaf,i)=>leaf.rotation.y+=(-1.17+(i-1)*.23-leaf.rotation.y)*ease(2.2,dt));
  this.mixers.forEach(m=>m.update(dt));
  for(const [i,f] of this.friends.entries())if(f.head){const talking=this.speakingRole===['多萝西','托托','稻草人','铁皮人','胆小狮'][i];
@@ -1032,12 +1084,26 @@ class OzWorld{
  if(this.watchBug&&this.ladybug){
   this.watchBug+=dt;
   const tin=this.friends[3],p=tin.root.position,progress=T.MathUtils.smoothstep(this.watchBug,.4,4.4);
-  const x=p.x-.34+progress*1.2,z=p.z+.37+.07*Math.sin(progress*5);
+  // Put the trail on the unoccupied side of his boots.
+  if(!this.bugPath){
+   let best=-Infinity;
+   for(const a of [0,-.61,.61,-1.24,1.24,Math.PI]){
+    const mid=V(p.x+Math.sin(a)*.51,p.y,p.z+Math.cos(a)*.51);
+    const space=Math.min(...this.friends.slice(0,3).map(f=>f.root.position.distanceTo(mid)));
+    const grade=space-.19*Math.abs(a)-(this.solid(mid.x,mid.z,.09)?2:0);
+    if(grade>best){this.bugPath={a,mid};best=grade}
+   }
+  }
+  const {a,mid}=this.bugPath,along=(progress-.5)*.78;
+  const x=mid.x+along*Math.cos(a),z=mid.z-along*Math.sin(a)+.032*Math.sin(progress*5);
+  this.ladybug.rotation.y=a;
   this.ladybug.visible=true;
   this.ladybug.position.set(x,this.footing(x,z)+.01,z);
   if(tin.head)tin.head.rotation.x+=.29*(1-progress*.65);
-  this.camera.position.set(p.x+.95,p.y+.76,p.z+2.85);
-  this.camera.lookAt(p.x+.15,p.y+.72,p.z);
+  const aim=this.ladybug.position.clone();aim.y+=.085;
+  const L=this.camera.aspect<1?1.36:.93;
+  this.camera.position.copy(aim).add(V(.38*Math.sin(a),L,.38*Math.cos(a)));
+  this.camera.lookAt(aim);
  }
  if(this.mode==='action'&&this.chapter===2&&this.step===1&&!this.bridgeMoving){
   const straw=this.friends[2],look=.5+.5*Math.sin(t*1.7);
@@ -1045,6 +1111,21 @@ class OzWorld{
   const arm=straw.liftingArms[0];if(arm)arm.rotation.x=-.8-.4*look;
  }
  if(this.strawLift)this.helpScarecrow(dt);
+ if(this.chapter===6&&this.mode==='action'&&this.step===2&&this.farewell){
+  const {index}=this.farewell,friend=this.friends[index],girl=this.friends[0];
+  const age=this.farewell.time+=dt,weight=T.MathUtils.smoothstep(age,0,.66);
+  const here=friend.root.position,dx=here.x-this.pos.x,dz=here.z-this.pos.z;
+  const face=(f,yaw)=>{const a=yaw-f.root.rotation.y;f.root.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*ease(6,dt)};
+  face(girl,Math.atan2(dx,dz));face(friend,Math.atan2(-dx,-dz));
+  if(index===2&&friend.head)friend.head.rotation.z+=.24*Math.sin(Math.min(1,age/2.7)*Math.PI);
+  const aim=here.clone().lerp(this.pos,.36);aim.y+=.96;
+  const arm=(this.camera.aspect<1?5.5:2.91)+.23*Math.cos(age*.44);
+  const phi=index===4?.76:index===2?2.82:.14;
+  const cam=aim.clone().add(V(arm*Math.sin(phi),.41,arm*Math.cos(phi)));
+  this.camera.position.lerp(cam,weight);this.camera.lookAt(aim);
+ }
+ if(this.goodbye&&this.sunset)this.zoom=Math.max(.94,this.zoom-.049*dt);
+
  if(this.searchTin){
   const a=this.searchTin,z=this.country.offset,u=T.MathUtils.smoothstep(a.time,.15,3.55);
   // Start behind the trunk, then follow Dorothy around its right side.

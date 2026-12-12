@@ -19,14 +19,14 @@ export function polishedEmerald(glass=false){
     float cloud=.62*jadeNoise(p)+.26*jadeNoise(p*2.41)+.12*jadeNoise(p*5.17);
     float hair=jadeNoise(p*9.2);
     float seam=1.-smoothstep(.003,.031,abs(jadeNoise(p*1.74+2.6*cloud+.43*hair)-.49));
-    vec3 gem=mix(vec3(.008,.048,.023),vec3(.058,.236,.097),smoothstep(.25,.74,cloud));
-    diffuseColor.rgb=mix(gem,vec3(.24,.46,.25),.36*seam*smoothstep(.26,.62,cloud));
+    vec3 gem=mix(vec3(.005,.044,.030),vec3(.052,.316,.188),smoothstep(.25,.74,cloud));
+    diffuseColor.rgb=mix(gem,vec3(.38,.63,.37),.27*seam*smoothstep(.26,.62,cloud));
    `).replace('#include <emissivemap_fragment>',`
     #include <emissivemap_fragment>
-    float edge=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.);
-    totalEmissiveRadiance+=diffuseColor.rgb*(${glass?'.20':'.045'}+.10*edge);
+    float edge=1.-clamp(abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.);edge*=edge;
+    totalEmissiveRadiance+=diffuseColor.rgb*(${glass?'.62':'.072'}+.10*edge);
    `.replace('normalize(vNormal)','normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)))'));
  };
- mat.customProgramCacheKey=()=>glass?'emerald-window-2':'emerald-stone-2';
+ mat.customProgramCacheKey=()=>glass?'emerald-window-3':'emerald-stone-3';
  return mat;
 }

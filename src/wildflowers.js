@@ -30,6 +30,7 @@ const pigment=skin.onBeforeCompile;
 skin.onBeforeCompile=shader=>{pigment(shader);shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*(.20*flowerUV.z);\n#include <opaque_fragment>')};
 skin.customProgramCacheKey=()=>'wildflower-paper';
 const library=new Map();
+const touch=window.matchMedia('(pointer:coarse)').matches;
 
 // Each variety is rooted at (0,0,0). Detailed and distant versions share the same
 // stem, petal insertion points, silhouette and orientation as the camera approaches.
@@ -47,15 +48,15 @@ function plant(species,variant,lod){
  }
  const stemBase=ink('#668445'),stemLight=ink('#91a467'),foliage=ink('#647b45');
  function stem(points,radius){
-  const line=new T.CatmullRomCurve3(points),steps=lod===2?3:lod===1?5:9;
+  const line=new T.CatmullRomCurve3(points),steps=lod===2?2:lod===1?4:9;
   const normals=line.computeFrenetFrames(steps,false);
-  grid(steps,lod===0?6:4,(t,u)=>{
+  grid(steps,lod===0?6:3,(t,u)=>{
    const i=Math.round(t*steps),r=radius*(1-.43*t),a=u*tau;
    return [line.getPointAt(t).addScaledVector(normals.normals[i],r*Math.cos(a)).addScaledVector(normals.binormals[i],r*Math.sin(a)),stemBase.clone().lerp(stemLight,.35+.26*Math.cos(a))];
   });
  }
  function bulb(at,rx,ry,rz,colour,rot=0,segments=8){
-  grid(lod===2?3:5,segments,(t,u)=>{
+  grid(lod===2?2:lod===1?3:5,lod===2?4:segments,(t,u)=>{
    const a=t*Math.PI,b=u*tau,y=ry*Math.cos(a),x=rx*Math.sin(a)*Math.cos(b);
    return [at.clone().add(v(x*Math.cos(rot)-y*Math.sin(rot),x*Math.sin(rot)+y*Math.cos(rot),rz*Math.sin(a)*Math.sin(b))),colour];
   });
@@ -68,7 +69,7 @@ function plant(species,variant,lod){
  for(let j=0;j<(lod===2?3:6);j++){
   const a=j*2.39+variant,h=.06+.061*j,start=v(-.009,h,.003);
   const dir=v(Math.sin(a),0,Math.cos(a)),across=v(Math.cos(a),0,-Math.sin(a));
-  grid(lod===2?5:12,2,(t,u)=>{
+  grid([12,6,2][lod],lod===2?1:2,(t,u)=>{
    const w=(species==='poppy'?.036:.021)*Math.sin(t*Math.PI)**.72*(.39+.61*Math.abs(Math.cos(t*Math.PI*3.6)));
    const p=start.clone().addScaledVector(dir,t*(.18-.009*j)).addScaledVector(across,(u*2-1)*w);
    p.y+=.07*Math.sin(t*Math.PI)+t*.06+.009*(1-Math.abs(2*u-1))*Math.sin(t*Math.PI);
@@ -76,9 +77,11 @@ function plant(species,variant,lod){
   });
  }
  if(species==='poppy'){
-  const tip=v(-.103-bend,.46+variant*.034,.052);
-  stem([v(-.004,.24,0),v(-.068,.41,.026),tip.clone().add(v(.025,.081,0)),tip],.0032);
-  bulb(tip.clone().add(v(-.003,-.020,0)),.017,.031,.016,ink('#859153'),-.44);
+  if(lod!==2){
+   const tip=v(-.103-bend,.46+variant*.034,.052);
+   stem([v(-.004,.24,0),v(-.068,.41,.026),tip.clone().add(v(.025,.081,0)),tip],.0032);
+   bulb(tip.clone().add(v(-.003,-.020,0)),.017,.031,.016,ink('#859153'),-.44);
+  }
   const tilt=.35+variant*.27,orient=new T.Euler(tilt,variant*1.62,.16*Math.sin(variant+1),'YXZ');
   const head=p=>p.applyEuler(orient).add(top);
   const red=ink(['#f04a24','#ea3221','#f55c2c'][variant]),edge=ink(['#ff8661','#fe6147','#ff9870'][variant]),base=ink('#53292e');
@@ -86,7 +89,7 @@ function plant(species,variant,lod){
   // the ovary. At no distance do we substitute a solid cap or a horizontal plane.
   for(let k=0;k<4;k++){
    const inner=k>=2,axis=(k%2)*Math.PI+(inner?Math.PI*.5+.19:0)+variant*.37;
-   const rows=[12,6,3][lod],cols=[34,15,7][lod];
+   const rows=[12,5,2][lod],cols=[34,11,4][lod];
    grid(rows,cols,(t,u)=>{
     const side=u*2-1,theta=axis+side*((inner?.76:.84)+.36*t);
     const pleat=Math.sin(u*6.8*Math.PI+k*.81+.59*t),vein=Math.cos(u*16*Math.PI+1.6*t+k);
@@ -126,7 +129,7 @@ function plant(species,variant,lod){
    const a=j*2.39+variant,y=height-.21+j*.029,off=.034+.020*Math.sin(j);
    const base=v(bend+.035,y,-.013),lip=base.clone().add(v(off*Math.cos(a),.012,off*Math.sin(a)));
    if(lod<2)stem([base,lip.clone().add(v(0,.012,0)),lip],.0016);
-   grid(lod===2?3:5,lod===2?10:20,(t,u)=>{
+   grid([4,3,2][lod],[14,10,6][lod],(t,u)=>{
     const theta=tau*u,scallop=Math.cos(5*theta);
     const r=.004+.017*t**.72+.008*t*t*scallop;
     const p=lip.clone().add(v(r*Math.cos(theta)+.020*t*Math.cos(a),-.046*t+.006*t*t*scallop,r*Math.sin(theta)+.020*t*Math.sin(a)));
@@ -163,9 +166,9 @@ export class FlowerBeds{
      instances.forEach((matrix,i)=>object.setMatrixAt(i,matrix));
      object.castShadow=level===0;object.receiveShadow=true;group.add(object);
     }
-    lod.addLevel(group,[0,5.2,12][level],.09);
+    lod.addLevel(group,(touch?[0,3.75,9]:[0,5.2,12])[level],.09);
    }
-   lod.addLevel(new T.Group(),39,.08);
+   lod.addLevel(new T.Group(),touch?31:42,.08);
   }
  }
 }

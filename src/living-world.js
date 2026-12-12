@@ -5,7 +5,7 @@ const windTime={value:0};
 export function windMaterial(mat,kind) {
  mat.onBeforeCompile=shader=>{
   shader.uniforms.uOzTime=windTime;
-  shader.vertexShader='uniform float uOzTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader=(kind==='blades'?'attribute float bladeWeight;':'')+'uniform float uOzTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec4 branch=vec4(position,1.);
    #ifdef USE_INSTANCING
@@ -13,7 +13,7 @@ export function windMaterial(mat,kind) {
    #endif
    vec3 ground=(modelMatrix*branch).xyz;
    float gust=sin(ground.x*.64+ground.z*.27-uOzTime*1.9)*.65+sin(ground.x*1.7-ground.z*.48-uOzTime*3.3)*.22+.13;
-   ${kind==='blades'?'float weight=position.y>0.0?.035:0.;':kind==='stem'?'float weight=(position.y+.5)*.105;':kind==='flower'?'float weight=.105;':kind==='canopy'?'float weight=.028*max(position.y,0.)+.011;':'float weight=.13*max(position.y,0.);'}
+   ${kind==='blades'?'float weight=.055*bladeWeight;':kind==='stem'?'float weight=(position.y+.5)*.105;':kind==='flower'?'float weight=.105;':kind==='canopy'?'float weight=.028*max(position.y,0.)+.011;':'float weight=.13*max(position.y,0.);'}
    vec3 movement=gust*weight*vec3(1.,0.,.29);
    #ifdef USE_INSTANCING
     mat3 basis=mat3(instanceMatrix);
@@ -27,58 +27,63 @@ export function windMaterial(mat,kind) {
  return mat;
 }
 
+// Only the camera's own render may schedule a reflection. Both rivers can
+// be in the view frustum at the same time when approaching the raft.
+let reflectingRiver=false;
 export function riverSurface(width,depth,sky,gravel,bendAt,widthAt){
  const shader={
   name:'CreekReflection',
   uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},uTime:{value:0},uGravel:{value:null},uSky:{value:null},nearWater:{value:0}},
   vertexShader:`
-   attribute float shoreDistance;uniform mat4 textureMatrix;varying vec4 refl;varying vec3 point;varying float bank;
-   void main(){refl=textureMatrix*vec4(position,1.);point=(modelMatrix*vec4(position,1.)).xyz;bank=shoreDistance;
+   attribute float shoreDistance;uniform mat4 textureMatrix;varying vec2 bedPoint;varying vec4 refl;varying vec3 point;varying float bank;
+   void main(){bedPoint=position.xy;refl=textureMatrix*vec4(position,1.);point=(modelMatrix*vec4(position,1.)).xyz;bank=shoreDistance;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`
    uniform sampler2D tDiffuse,uGravel,uSky;uniform float uTime,nearWater;
-   varying vec4 refl;varying vec3 point;varying float bank;
-   float ripples(vec2 p,float t){
-    // Two independently travelling wave trains lose coherence at different distances.
-    float drift=.58*sin(p.x*.81+p.y*1.35-t*.18)+.37*cos(p.x*1.46-p.y*.95);
-    return .017*sin(4.6*p.x+1.3*p.y+drift)
-      +.009*sin(8.4*p.x-2.7*p.y+1.9*drift+t*.39)
-      +.0035*cos(14.*p.x+5.1*p.y-drift);
-   }
-   float heightAt(vec2 p){
-    float slow=smoothstep(1.15,3.82,abs(p.y));
-    float h=mix(ripples(p-vec2(uTime*.79,0.),uTime),
-                ripples(p-vec2(uTime*.31,.18),uTime),slow);
-    float downstream=p.x-5.2;
-    if(downstream>0. && downstream<2.3){
-     float spread=.12*downstream;
-     float tail=abs(fract(p.y/.90+.5)-.5)*.90-spread;
-     h+=.009*exp(-12.*abs(tail)-1.32*downstream)*sin(12.*downstream-uTime*3.1);
-    }
-    return h*(1.-slow*.36);
+   varying vec2 bedPoint;varying vec4 refl;varying vec3 point;varying float bank;
+   // Flow coordinates follow the banks. Independent, slightly angled trains
+   // shear apart near the shallows without stretching the stream bed.
+   vec2 current(vec2 p,float t,float shore){
+    vec2 run=p-vec2(.69*t,0.);
+    vec2 lee=p-vec2(.31*t,.17);
+    vec2 swell=vec2(sin(1.3*run.x+.83*p.y),cos(1.76*p.y-.66*run.x));
+    vec2 wave=vec2(sin(dot(run,vec2(4.12,1.3))+swell.x),cos(dot(run,vec2(2.97,-4.1))+swell.y));
+    vec2 crossWave=vec2(cos(dot(lee,vec2(9.7,-3.3))+1.5*swell.y),sin(dot(lee,vec2(7.2,6.8))+swell.x));
+    vec2 fine=vec2(sin(run.x*21.+p.y*12.+crossWave.y),cos(lee.x*17.-p.y*16.+wave.x));
+    float detail=1.-smoothstep(.026,.13,length(fwidth(p)));
+    return swell*.027+wave*(.055-.035*shore)+crossWave*(.021+.012*shore)+fine*.014*detail;
    }
    void main(){
-    float shore=smoothstep(1.5,4.0,abs(bank));
+    float shore=smoothstep(.95,3.21,abs(bank));
     vec2 p=vec2(point.x,bank);
-    float h=heightAt(p);
-    vec3 n=normalize(vec3(h-heightAt(p+vec2(.04,0.)),.04,heightAt(p+vec2(0.,.04))-h));
+    vec2 slope=current(p,uTime,shore);
+    vec3 n=normalize(vec3(slope.x,1.,-slope.y));
     vec3 eye=normalize(cameraPosition-point),r=reflect(-eye,n);
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,.5+asin(clamp(r.y,-1.,1.))/3.141593);
     vec3 reflected=texture2D(uSky,uv).rgb;
-    if(nearWater>.5)reflected=texture2D(tDiffuse,clamp(refl.xy/refl.w+n.xz*vec2(.043,.032),.002,.998)).rgb;
-    float reflectedLight=dot(reflected,vec3(.21,.72,.07));
-    reflected=mix(vec3(reflectedLight),reflected,.60);
-    vec2 bedUV=point.xz*.73+n.xz*.071;
-    vec3 rock=texture2D(uGravel,bedUV).rgb;
-    float grain=dot(rock,vec3(.25,.63,.12));
-    vec3 bed=mix(vec3(.115,.116,.090),vec3(.40,.37,.285),smoothstep(.045,.49,grain));
-    vec3 bottom=mix(vec3(.039,.128,.112),bed,.13+.70*shore);
-    float fres=(.075+.53*pow(1.-max(0.,dot(eye,n)),2.9))*(1.-shore*.27);
+    if(nearWater>.001){
+     vec2 reflectionUv=clamp(refl.xy/refl.w+n.xz*vec2(.105,.077),.002,.998);
+     reflected=mix(reflected,texture2D(tDiffuse,reflectionUv).rgb,nearWater);
+    }
+    // Refraction bends the ray toward a fixed bed. In deeper water the
+    // warm wavelengths attenuate first, leaving a blue-green pool.
+    vec3 ray=refract(-eye,n,.751);
+    float depth=mix(1.47,.084,shore);
+    vec2 bedUV=(bedPoint+ray.xz*vec2(1.,-1.)*depth/max(.32,-ray.y))*.7;
+    float grain=dot(texture2D(uGravel,bedUV).rgb,vec3(.25,.63,.12));
+    float grit=texture2D(uGravel,bedUV*2.61).g;
+    vec3 rock=mix(vec3(.125,.144,.127),vec3(.57,.47,.285),smoothstep(.036,.42,grain+.37*grit));
+    vec2 lace=bedUV*9.+slope*4.;
+    float sunWeb=abs(sin(lace.x+cos(lace.y-uTime*.35))+sin(lace.y+.6*sin(lace.x+uTime*.63)));
+    float focus=(1.-smoothstep(.0,.23,sunWeb))*(1.-smoothstep(.29,1.15,length(fwidth(lace))));
+    rock*=.91+.56*focus;
+    vec3 pass=exp(-vec3(2.4,1.39,1.15)*depth);
+    vec3 bottom=mix(vec3(.021,.169,.179),rock,pass);
+    float fres=.13+.72*pow(1.-max(0.,dot(eye,n)),3.1);
     vec3 water=mix(bottom,reflected,fres);
-    float light=heightAt(p+vec2(.13,.08))-h;
-    water+=vec3(.94,.85,.64)*light*(.29+.70*shore);
-    float glint=pow(max(0.,dot(n,normalize(eye+normalize(vec3(-.61,.59,.53))))),150.);
-    water+=vec3(1.,.91,.76)*glint*.44;
+    vec3 halfVec=normalize(eye+normalize(vec3(-.61,.59,.53)));
+    float highlight=max(0.,dot(n,halfVec));
+    water+=vec3(1.,.83,.55)*(.14*pow(highlight,65.)+1.85*pow(highlight,660.));
     gl_FragColor=vec4(water,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -90,13 +95,18 @@ export function riverSurface(width,depth,sky,gravel,bendAt,widthAt){
   shore.push(cross*4.1/widthAt(x,Math.sign(cross)));
  }
  bed.setAttribute('shoreDistance',new T.Float32BufferAttribute(shore,1));
- const mesh=new Reflector(bed,{shader,textureWidth:640,textureHeight:384,multisample:0,clipBias:.003});
+ const mobile=window.matchMedia('(pointer:coarse)').matches;
+ const mesh=new Reflector(bed,{shader,textureWidth:mobile?384:768,textureHeight:mobile?216:432,multisample:0,clipBias:.003});
  mesh.rotation.x=-Math.PI/2;
  const uniforms=mesh.material.uniforms;uniforms.uSky.value=sky;uniforms.uGravel.value=gravel;uniforms.uTime=windTime;
  const reflect=mesh.onBeforeRender,worldPos=new T.Vector3();
  mesh.onBeforeRender=function(renderer,scene,camera,...rest){
-  mesh.getWorldPosition(worldPos);uniforms.nearWater.value=Number(Math.abs(worldPos.z-camera.position.z)<26);
-  if(uniforms.nearWater.value)reflect.call(mesh,renderer,scene,camera,...rest);
+  mesh.getWorldPosition(worldPos);
+  const distance=Math.abs(worldPos.z-camera.position.z);
+  uniforms.nearWater.value=reflectingRiver?0:1-T.MathUtils.smoothstep(distance,mobile?9:16,mobile?15:23);
+  if(!uniforms.nearWater.value)return;
+  reflectingRiver=true;
+  try{reflect.call(mesh,renderer,scene,camera,...rest)}finally{reflectingRiver=false}
  };
  // Fallen blossom petals give the eye a small object to follow beneath the bridge.
  const petalShape=new T.Shape();

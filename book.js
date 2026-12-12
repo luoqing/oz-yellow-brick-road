@@ -32,7 +32,7 @@ function updateApproach(near){
  const w=wayfinding;if(mode!=='walk'||!w)return;
  const now=performance.now(),pos=world?.pos;
  if(pos&&Math.hypot(pos.x-w.x,pos.z-w.z)>.12){w.moved=true;w.lastMotion=now;w.x=pos.x;w.z=pos.z}
- const guide=$('#toMark'),going=!!world?.autoApproach&&!near;
+ $('#lens').hidden=!world||c===0&&s<2;const guide=$('#toMark'),going=!!world?.autoApproach&&!near;
  guide.hidden=near||!world;
  if(w.going!==going){
   w.going=going;guide.classList.toggle('going',going);
@@ -46,7 +46,7 @@ function updateApproach(near){
  if(b.hidden)return;
  if(state==='near'){
   b.innerHTML=(touchControls()?'':'<kbd>E</kbd>')+'<span>'+(nearby?'看看这里':encounters[c][s])+'</span>';
-  if(!slot.learnedInteract&&!w.heardNear){w.heardNear=true;read(touchControls()?'near-touch':'near-keys')}
+  if(!slot.learnedInteract&&!w.heardNear&&!AudioBook.speaking){w.heardNear=true;read(touchControls()?'near-touch':'near-keys')}
  }else{
   const label=state==='intro'?(touchControls()?'点这里，去找托托':'方向键移动 · 点这里找托托'):'带我去'+locations[c][s];
   b.innerHTML='<span aria-hidden="true">✧</span><span>'+label+'</span>';
@@ -85,7 +85,7 @@ function read(files){spoken=[].concat(files);const token=epoch;
  });
 }
 function free(keepMusic=false){gameSession++;resetStep();if(world){world.dispose();world=null}board=null;if(!keepMusic)AudioBook.pause()}
-function cover(){free();document.body.classList.remove('playing');mode='cover';app.innerHTML='<div class="coverwrap"><section class="cover">'+dust()+'<div class="covertype"><div class="bookline">绿野仙踪 · 3D 探险</div><h1>黄砖路尽头</h1><p>跟着托托，一起走到翡翠城。</p><button class="primary" id="begin">'+(slot.started&&slot.phase!=='ending'?'继续冒险':slot.phase==='ending'?'翻开结局':'踏上黄砖路')+'<span class="arrow">→</span></button><button class="tour-link" id="visitScenery">自由看风景</button></div></section></div><section class="shelf"><div class="shelfhead"><h2>七关探险</h2><small>已点亮　'+slot.best+' / 7</small></div>'+chapterTiles()+'</section>';
+function cover(){free();document.body.classList.remove('playing');mode='cover';app.innerHTML='<div class="coverwrap"><section class="cover">'+dust()+'<div class="covertype"><div class="bookline">绿野仙踪 · 3D 探险</div><h1>黄砖路尽头</h1><p>风把小屋吹上了天。你能带多萝西回家吗？</p><button class="primary" id="begin">'+(slot.started&&slot.phase!=='ending'?'继续冒险':slot.phase==='ending'?'翻开结局':'踏上黄砖路')+'<span class="arrow">→</span></button><button class="tour-link" id="visitScenery">自由看风景</button></div></section></div><section class="shelf"><div class="shelfhead"><h2>七关探险</h2><small>已点亮　'+slot.best+' / 7</small></div>'+chapterTiles()+'</section>';
  $('#visitScenery').onclick=()=>scenicWalk();$('#begin').onclick=()=>begin(slot.c,slot.s,slot.phase);app.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>+b.dataset.ch===slot.best?(slot.phase==='reward'?begin(slot.best,0,'walk',slot.departure):begin(slot.c,slot.s,slot.phase)):showJournal(+b.dataset.ch))}
 const scenicStops=[
  ['堪萨斯农舍',0,0,-.65,4.25,.055,.18],['黄砖路花境',0,2,.6,30,-.10,.12],
@@ -122,8 +122,13 @@ function scenicWalk(first=0){
  circle.onclick=()=>{world.tourOrbit=world.tourOrbit?0:Math.PI*2;circle.textContent=world.tourOrbit?'停在这里':'环绕一圈'};
  $('#viewpoint').onchange=e=>openStop(Number(e.target.value));$('#viewpoint').value=String(first);openStop(first);
 }
-function shell(){document.body.classList.remove('options-open');$('#menuToggle').setAttribute('aria-expanded','false');document.body.classList.add('playing');app.innerHTML='<section class="play"><div class="playhead"><h1 id="heading"></h1><div id="progress" class="progress"></div><div id="objective" aria-live="polite"></div><small id="nextChapter"></small><div class="trail-controls"><button id="toMark" type="button" hidden><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8Z"/><path fill="#235142" d="m12 3.5 1.6 3.9 4.1.5-3.1 2.8.9 4.1-3.5-2.2-3.5 2.2.9-4.1-3.1-2.8 4.1-.5Z"/></svg><span>到地标处</span></button><button id="trailMap" type="button">探险地图</button></div></div><div class="frame"><div id="board" class="board world"><div id="illustration"></div><div class="stageglass"></div></div></div><div class="subtitle-rail"><nav class="quest-dock" aria-label="探险操作"><div id="label" class="scene-label"></div><div class="tools" id="tools"></div></nav><div id="response" aria-live="polite"></div><section class="talk"><img id="face" class="face" alt=""><div><div class="who" id="who"></div><p class="speech" id="speech" aria-live="polite"></p><p class="hint" id="hint"></p></div><button class="listen" aria-label="再听一次" title="再听一次">◖))</button></section></div></section>';
+function shell(){document.body.classList.remove('options-open');$('#menuToggle').setAttribute('aria-expanded','false');document.body.classList.add('playing');app.innerHTML='<section class="play"><div class="playhead"><h1 id="heading"></h1><div id="progress" class="progress"></div><div id="objective" aria-live="polite"></div><small id="nextChapter"></small><div class="trail-controls"><button id="toMark" type="button" hidden><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8Z"/><path fill="#235142" d="m12 3.5 1.6 3.9 4.1.5-3.1 2.8.9 4.1-3.5-2.2-3.5 2.2.9-4.1-3.1-2.8 4.1-.5Z"/></svg><span>到地标处</span></button><button id="trailMap" type="button">探险地图</button><button id="lens" aria-label="切换视角" title="切换视角" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button></div></div><div class="frame"><div id="board" class="board world"><div id="illustration"></div><div class="stageglass"></div></div></div><div class="subtitle-rail"><nav class="quest-dock" aria-label="探险操作"><div id="label" class="scene-label"></div><div class="tools" id="tools"></div></nav><div id="response" aria-live="polite"></div><section class="talk"><img id="face" class="face" alt=""><div><div class="who" id="who"></div><p class="speech" id="speech" aria-live="polite"></p><p class="hint" id="hint"></p></div><button class="listen" aria-label="再听一次" title="再听一次">◖))</button></section></div></section>';
  board=$('#board');
+ $('#lens').onclick=()=>{
+  if(paused||mode!=='walk'||!world)return;
+  const name=['跟着走','从侧面看','从高处看'][world.cycleView()];
+  feedback(name);
+ };
  $('#toMark').onclick=()=>{
   if(paused||mode!=='walk'||!world||world.isNear())return;
   if(world.autoApproach){world.autoApproach=false;world.target=world.destination=null;world.route=[]}
@@ -134,7 +139,7 @@ function shell(){document.body.classList.remove('options-open');$('#menuToggle')
 function refreshHeading(){$('#toMark').hidden=true;document.querySelector('.play').dataset.phase=mode;let ch=chapters[c];$('.play').style.setProperty('--accent',ch.color);$('#heading').textContent='第'+numerals[c]+'关 · '+ch.title;$('#progress').innerHTML='<span>探险 '+(s+1)+'/4</span>'+[0,1,2,3].map(i=>'<i class="'+(i<=s?'on':'')+'"></i>').join('');$('#label').innerHTML='<b>✦</b> '+ch.place}
 function goal(text){
  $('#objective').textContent=text;
- $('#nextChapter').textContent=c<6?'下一关 · '+chapters[c+1].title:'最后一关 · 回到堪萨斯';
+ $('#nextChapter').textContent='';
 }
 function say(who,line,hint){if(world)world.speakerName=who;const talk=$('.talk');talk.classList.remove('settled');later(()=>{if($('#speech')?.dataset.line===line&&!AudioBook.speaking)talk.classList.add('settled')},Math.max(5800,line.length*260));$('#face').src=item(roleIcon[who]||'dorothy');$('#who').textContent=who;$('#speech').dataset.line=line;$('#speech').textContent=line;$('#hint').textContent=hint}
 function mobileCaption(){
@@ -152,7 +157,14 @@ function mobileCaption(){
 }
 setInterval(mobileCaption,120);
 function feedback(text){if(!board)return;$('#response')?.replaceChildren();let f=document.createElement('div');f.className='feedback';f.setAttribute('role','status');f.textContent=text;$('#response').append(f);later(()=>f.remove(),1750)}
-function wrong(b){AudioBook.fx('soft');b?.animate?.([{transform:'translateX(-2px)'},{transform:'translateX(2px)'},{transform:'translateX(0)'}],{duration:160});feedback('再看看，线索就在附近。');read(['retry',c+'-'+s+'-hint'])}
+const clues={
+ '0-2':'想想看，哪一样能穿在脚上？','1-1':'树叶沙沙响，咯吱声从树干后面传来。','1-2':'说话时，哪里会一上一下动？',
+ '1-3':'狮子有点害怕，怎么邀请他呢？','2-1':'哪样东西又长又结实，能搭到对岸？','2-3':'谁有一双大翅膀，能飞到河中央？',
+ '3-0':'谁和稻草人一样，闻不到花香？','3-1':'离开红花，哪儿更安全？','3-2':'要拉车，绳子得系在哪儿？',
+ '4-0':'找一找，什么能戴在眼睛上？','4-1':'看看哪里闪着银光。','4-2':'刚刚是谁说怕水？','4-3':'摸摸看，哪只袖子瘪了？',
+ '5-0':'什么东西能藏住一个人？','5-1':'还记得谁停下脚，怕踩到小瓢虫吗？','5-3':'找找看，人群里有没有黑色的小耳朵？','6-1':'想想看，上次请飞猴帮忙时，头上戴着什么？'
+};
+function wrong(b){AudioBook.fx('soft');b?.animate?.([{transform:'translateX(-2px)'},{transform:'translateX(2px)'},{transform:'translateX(0)'}],{duration:160});feedback(clues[c+'-'+s]||chapters[c].steps[s].guide);read(['retry',c+'-'+s+'-hint'])}
 function begin(ci,si,phase='walk',arrival=null){if(ci===0&&si===1&&phase==='walk'){si=0;arrival=null}const saved=arrival||(slot.c===ci&&slot.s===si&&slot.phase==='walk'&&phase==='walk'&&slot.travel?.c===ci&&slot.travel?.s===si?slot.travel:null);free(mode==='reward');c=ci;s=si;gold=0;lastTrailCue='';AudioBook.start();AudioBook.setEnabled(!slot.mute);AudioBook.setChapter(c);window.scrollTo(0,0);
  if(phase==='ending'){ending();return}if(phase==='reward'){reward();return}shell();refreshHeading();
  try{world=new OzWorld(board,{navigation:(d,near)=>{const token=c+'-'+s;
@@ -168,7 +180,7 @@ function begin(ci,si,phase='walk',arrival=null){if(ci===0&&si===1&&phase==='walk
  pick:name=>{if(mode!=='action'||paused||locked)return false;let match=name;if(c===5&&s===3&&name==='床底')match='人群里';if(c===1&&s===2&&name==='铁皮人')match='下巴';if(c===4&&s===3&&name==='稻草人')match='衣袖';const b=[...document.querySelectorAll('.hot')].find(b=>b.dataset.name===match);if(b)b.click();return !!b},
  brick:i=>{if(mode==='action'&&!locked)document.querySelectorAll('.node')[i]?.dispatchEvent(new Event('footfall'))},
  path:i=>{if(mode!=='action'||paused||locked)return false;const b=document.querySelectorAll('.node')[i];if(b)b.click();return !!b},
- arrive:()=>{if(mode==='walk'&&!paused){slot.learnedInteract=true;action()}},gold:n=>{gold=n;if($('#gold'))$('#gold').textContent='✦ '+n},obstacle:()=>{if(!$('#response')?.textContent)feedback('轻一点！瓷杯挡住了路，绕过去或轻轻跳过。')}});world.walkSpeed=slot.walkSpeed;world.load(c,s);const session=gameSession;world.ready.catch(()=>{if(gameSession===session&&world){world.dispose();world=null;if(mode==='walk')walk()}})}
+ arrive:()=>{if(mode==='walk'&&!paused){slot.learnedInteract=true;action()}},gold:n=>{gold=n;if($('#gold'))$('#gold').textContent='✦ '+n},obstacle:reason=>{if(!$('#response')?.textContent)feedback(reason==='path'?'前面挡住了，点一下小路再试试。':'轻一点！瓷杯挡住了路，绕过去或轻轻跳过。')}});world.walkSpeed=slot.walkSpeed;world.load(c,s);const session=gameSession;world.ready.catch(()=>{if(gameSession===session&&world){world.dispose();world=null;if(mode==='walk')walk()}})}
  catch(error){console.warn('3D unavailable',error.message);world?.dispose();world=null}
  if(phase==='action'){if(world)world.pos.copy(world.mark);action()}else{walk(true);if(world&&saved&&[saved.x,saved.distance,saved.yaw].every(Number.isFinite)){world.pos.set(saved.x,0,world.country.offset-saved.distance);world.angle=saved.yaw;world.country.stream(world.pos.x,world.pos.z);world.place(true);world.follow(0,true)}}}
 function walk(initial=false){resetStep();mode='walk';checkpoint('walk');refreshHeading();$('#illustration').innerHTML='';board.classList.remove('phase-done');if(world){world.setWalk(s,initial);world.paused=false}else $('#illustration').innerHTML='<img class="picture" src="'+art(chapters[c].steps[s].art)+'" alt="">';
@@ -325,7 +337,7 @@ function action(){resetStep();delete $('.play').dataset.approach;mode='action';c
   }
   frame=requestAnimationFrame(play);taskCleanup=()=>cancelAnimationFrame(frame);
  }
- else if(q.kind==='farewell'){let r=rack(),seen=new Set();goodbyes.forEach(([name,line,ico],i)=>{let b=button(r,'card',img(ico)+'<span class="sr">'+name+'</span>',()=>{if(locked||b.disabled)return;seen.add(i);if(world)world.gestureTime=2.6;b.classList.add('done');say(name,line,seen.size===3?'最后一次拥抱。':'还有伙伴想和你说话。');activeFarewell=i;spoken=['farewell-'+i];
+ else if(q.kind==='farewell'){let r=rack(),seen=new Set();goodbyes.forEach(([name,line,ico],i)=>{let b=button(r,'card',img(ico)+'<span class="sr">'+name+'</span>',()=>{if(locked||b.disabled||seen.has(i))return;seen.add(i);b.disabled=true;if(world){world.gestureTime=2.6;world.farewell={index:i+2,time:0}}b.classList.add('done');say(name,line,seen.size===3?'最后一次拥抱。':'还有伙伴想和你说话。');activeFarewell=i;spoken=['farewell-'+i];
  if(seen.size===3){r.querySelectorAll('button').forEach(x=>x.remove());const go=button(r,'primary','抱紧托托 →',ok);go.focus()}
  AudioBook.speak(spoken);})})}
  else if(q.kind==='heels'){
@@ -335,7 +347,13 @@ function action(){resetStep();delete $('.play').dataset.approach;mode='action';c
    function chime(n){
     if(world)world.gestureTime=.46;
     shoe.animate([{transform:'scale(1)'},{transform:'scale(1.12) rotate(-6deg)'},{transform:'scale(1)'}],{duration:430});
-    if(n===3){ok();return}
+    if(n===3){
+     AudioBook.fx('silver');
+     if(!world){ok();return}
+     const flash=document.createElement('div');flash.className='home-glow';board.append(flash);
+     later(()=>{world.homeAtDusk();$('#tools').replaceChildren();$('.playhead').style.visibility='hidden';goal('到家啦！')},580);
+     later(()=>flash.remove(),1600);later(ok,4120);return
+    }
     AudioBook.fx('silver');later(()=>chime(n+1),640);
    }
    chime(1);
@@ -403,6 +421,7 @@ function chapterTiles(finished=-1){
    <span class="tile-name"><em>${i+1}</em>${title}</span>${lit?'<span class="lit-star" aria-hidden="true">★</span>':''}</button>`
  }).join('')+'</div>'
 }
+const nextRiddles=['玉米田里的帽子，怎么自己动起来了？','害怕的时候，也能保护朋友吗？','这么红的花，闻起来会怎样？','是谁在翡翠城里等我们？','奥兹真的会魔法吗？','还有什么，能带多萝西飞回家？','一路走来，谁最先发现了自己的本领？'];
 function reward(){
  if(world)slot.departure=travelPoint();
  resetStep();mode='reward';checkpoint('reward');if(world)world.paused=true;
@@ -411,7 +430,7 @@ function reward(){
  page.innerHTML=`<div class="chapter-panel">
   <header><h1>${c===6?'七关都点亮了！':'第'+numerals[c]+'关完成！'}</h1><span>已点亮　<b>${slot.best}</b> / 7</span></header>
   ${chapterTiles(c)}
-  <div class="pass-footer"><p>${chapters[c].end}</p><button class="primary" id="next">${c===6?'回到家了':'下一关 · '+shortTitles[c+1]}　→</button></div>
+  <div class="pass-footer"><div><p>${chapters[c].end}</p><p class="riddle">${nextRiddles[c]}</p></div><button class="primary" id="next">${c===6?'回到家了':'下一关 · '+shortTitles[c+1]}　→</button></div>
  </div>`;
  if(!world)app.replaceChildren();app.append(page);
  AudioBook.fx('award');read(c+'-end');

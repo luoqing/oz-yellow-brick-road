@@ -12,6 +12,7 @@ export function landmark(kind){
  if(masters.has(kind))return masters.get(kind).clone();
  if(kind==='forest'){const model=woodcutterCottage();masters.set(kind,model);return model.clone()}
  const root=new T.Group(),bins=new Map(),matrix=new T.Object3D();
+ let batch=bins;
  const mat=(color,roughness=.75,extra={})=>new T.MeshStandardMaterial({color,roughness,...extra});
  const porcelain=kind==='china',gate=kind==='gate',emerald=kind==='emerald';
  let plaster=mat(porcelain?'#f4ead3':gate||emerald?'#8daf99':'#dac9a6');
@@ -34,12 +35,19 @@ export function landmark(kind){
  function add(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){
   matrix.position.set(x,y,z);matrix.scale.set(sx,sy,sz);matrix.rotation.set(rx,ry,rz);matrix.updateMatrix();
   const copy=g.index?g.toNonIndexed():g.clone();copy.applyMatrix4(matrix.matrix);
+  // Map the dressed stone courses in metres. A lathe's default V follows
+  // profile vertices, which stretched a single row of stones across the shaft.
+  if(gate && m===plaster && g.type==='LatheGeometry'){
+   const {position,uv}=copy.attributes;
+   const circumference=g===spindle?1.73:3.06;
+   for(let i=0;i<position.count;i++)uv.setXY(i,uv.getX(i)*circumference*.46,position.getY(i)*.46);
+  }
   if(kind==='kitchen' && m.userData.worldUV){
    const {position,normal,uv}=copy.attributes;
    for(let i=0;i<position.count;i++){const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i)),nz=Math.abs(normal.getZ(i));
     uv.setXY(i,nx>nz?position.getZ(i):position.getX(i),ny>nx&&ny>nz?position.getZ(i):position.getY(i))}
   }
-  if(!bins.has(m))bins.set(m,[]);bins.get(m).push(copy);
+  if(!batch.has(m))batch.set(m,[]);batch.get(m).push(copy);
  }
  function ring(m,x,y,z,r,thickness,stretch=1){
   const g=new T.TorusGeometry(r,thickness,7,48);
@@ -153,13 +161,18 @@ export function landmark(kind){
  }else if(gate){
   plaster=scannedSurface('stone','#c7c6ae',2.3);
   carved=new T.MeshStandardMaterial({color:'#be8853',metalness:.66,roughness:.32});
-  const lead=mat('#977344',.30,{metalness:.68}),cutGold=mat('#eac382',.26,{metalness:.62});
+  const lead=mat('#875832',.30,{metalness:.63}),cutGold=mat('#efbf72',.26,{metalness:.57});
+  const gem=polishedEmerald(true);
+  function fillet(path,material,radius){
+   const profile=new T.CatmullRomCurve3(path.map(v=>new T.Vector3(...v)));
+   const g=new T.TubeGeometry(profile,path.length*3,radius,6,false);add(g,material);g.dispose();
+  }
   const greens=['#0b714b','#24814a','#419f58','#146d47'].map(color=>new T.MeshPhysicalMaterial({
-   color,roughness:.15,metalness:.09,clearcoat:1,envMapIntensity:1.5,transparent:true,opacity:.65,depthWrite:false,
-   side:T.DoubleSide,emissive:color,emissiveIntensity:.12}));
+   color,roughness:.15,metalness:.09,clearcoat:1,envMapIntensity:1.5,transparent:true,opacity:.79,depthWrite:false,
+   side:T.DoubleSide,emissive:color,emissiveIntensity:.31}));
   for(const side of [-1,1]){
-   const ang=side*1.02,hinge=side*2.56,cs=Math.cos(ang),sn=Math.sin(ang);
-   function xyz(u,y,z){u*=-side;return new T.Vector3(hinge+cs*u+sn*z,y,1.05-sn*u+cs*z)}
+   batch=new Map();
+   function xyz(u,y,z){return new T.Vector3(-side*u,y,z)}
    function trim(points,r,metal=lead){const g=new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([u,y])=>xyz(u,y,0))),20,r,7,false);add(g,metal);g.dispose()}
    const width=2.39,top=u=>3.29+.70*Math.sin(Math.PI*u/width)+.28*u/width;
    for(let j=0;j<8;j++){
@@ -175,6 +188,34 @@ export function landmark(kind){
    for(const u of [.34,.91,1.54,2.1]){
     trim([[u,.28],[u*.83,1.22],[u+.12,2.2],[u,top(u)-.13]],.024);
     for(const sign of [-1,1])trim([[u*.84,1.26],[u+sign*.20,1.68],[u+sign*.26,2.16],[u+.10,2.49]],.021,cutGold);
+   }
+   const door=new T.Group();door.name='gate'+side;
+   door.position.set(side*2.56,0,1.05);door.rotation.y=side*1.02;
+   for(const [m,parts] of batch){
+    const mesh=new T.Mesh(mergeGeometries(parts),m);
+    mesh.castShadow=!m.transparent;mesh.receiveShadow=true;door.add(mesh);
+    parts.forEach(p=>p.dispose());
+   }
+   root.add(door);batch=bins;
+  }
+  // Tie the two archivolts into a stone vault, including the inner soffit.
+  arch(0,3.18,-.79,2.62,.38,1.85,plaster);
+  arch(0,3.18,.10,2.57,.12,.11,cutGold);
+  for(const face of [-.89,1.16]){
+   const dir=Math.sign(face);
+   arch(0,3.18,face,2.95,.09,.06,cutGold);
+   arch(0,3.18,face,2.68,.19,.06,paint);
+   for(const side of [-1,1]){
+    const outline=[[0,6.64],[.40,6.28],[1.20,6.03],[2.14,5.34],[2.77,4.63],[3.34,4.42]];
+    for(const [h,r] of [[0,.074],[-.15,.028]]){
+     fillet(outline.map(([x,y])=>[x*side,y+h,face]),cutGold,r);
+    }
+    for(let j=0;j<6;j++){
+     const u=j*.226+.10;
+     const pt=(a,r)=>[side*r*Math.cos(a),3.18+r*Math.sin(a),face+.073*dir];
+     fillet([pt(u,2.71),pt(u+.051,2.94),pt(u+.15,2.82),pt(u+.23,2.71)],cutGold,.021);
+    }
+    fillet([[.07,5.78],[.4,6.04],[.71,6.04],[.88,5.89],[.73,5.79],[.64,5.86]].map(([x,y])=>[side*x,y,face+.10*dir]),cutGold,.036);
    }
   }
   // Two rows give the vaulted gateway a visible interior and rear facade.
@@ -195,19 +236,41 @@ export function landmark(kind){
    const x=side*2.92;
    for(const z of [1.30,-1.32]){
     add(geoBox,lead,x,2.49,z,.29,.07,.32);
+    add(geoBox,lead,x,2.427,z*.83,.067,.066,.42);
+    fillet([[x,2.13,z*.76],[x,2.36,z*.89],[x,2.43,z]],lead,.026);
     add(sphere,lampGlass,x,2.69,z,.14,.21,.14);
     for(const a of [-1,1])add(geoBox,lead,x+a*.114,2.69,z,.022,.37,.022);
     add(sphere,cutGold,x,2.93,z,.18,.068,.18);
    }
    for(const face of [-.85,1.24]){
     for(let n=0;n<10;n++){
-     const a=(n+.5)*Math.PI/21,r=2.83,px=side*r*Math.cos(a),py=3.18+r*Math.sin(a);
-     add(sphere,cutGold,px,py,face,.082,.18,.042,0,0,side*(-a+.47));
+     const a=(n+.5)*Math.PI/21,r=2.825,px=side*r*Math.cos(a),py=3.18+r*Math.sin(a);
+     add(sphere,cutGold,px,py,face,.043,.082,.042,0,0,side*(a+.47));
     }
    }
   }
   const jewel=new T.OctahedronGeometry(1,0);
-  add(jewel,cutGold,0,6.18,.36,.37,.51,.15);add(jewel,polishedEmerald(true),0,6.18,.47,.295,.418,.18);jewel.dispose();
+  for(const face of [-1,1]){
+   const z=face<0?-.99:1.29;
+   add(jewel,lead,0,6.12,z,.52,.61,.19);
+   add(jewel,cutGold,0,6.12,z+.09*face,.45,.54,.17);
+   add(jewel,gem,0,6.12,z+.18*face,.354,.43,.22);
+   for(const side of [-1,1]){
+    const x=side*3.54;
+    for(let j=-2;j<3;j++){
+     const a=j*.53;
+     fillet([[.54,.65],[.52,1.62],[.50,3.6],[.61,3.87]].map(([r,y])=>[x+r*Math.sin(a),y,face*r*Math.cos(a)]),cutGold,.019);
+     fillet([[.66,4.27],[.49,4.45],[.25,4.88],[.13,5.22],[0,5.86]].map(([r,y])=>[x+r*Math.sin(a),y,face*r*Math.cos(a)]),cutGold,.016);
+    }
+    add(jewel,cutGold,x,4.064,face*.69,.13,.17,.066);
+    add(jewel,gem,x,4.064,face*.74,.082,.115,.047);
+   }
+  }
+  for(const side of [-1,1]){
+   add(jewel,cutGold,side*3.54,5.93,0,.114,.28,.114);
+   for(const y of [3.96,4.29])ring(cutGold,side*3.54,y,0,.678,.033);
+  }
+  jewel.dispose();
   for(const side of [-1,1])for(const h of [.48,.67,1.83,2.87,3.76])ring(lead,side*3.54,h,0,h<.7?.59:.496,.024);
  }else{
   const body=lathe([[1.92,0],[1.99,.11],[1.94,.24],[1.77,.44],[1.82,1.55],[1.80,2.45],[1.93,2.56],[1.93,2.70]]);
@@ -230,7 +293,15 @@ export function landmark(kind){
    at(fan,pane,0,base+h,r+.13,1,1,1);fan.dispose();
    for(const k of [-1,1])at(geoBox,carved,k*(w+.05),base+h/2,r+.13,.11,h,.16);
    at(geoBox,blue,0,base+h,r+.20,2*w+.11,.065,.09);
-   if(!door){at(geoBox,carved,0,base+h*.53,r+.16,.045,h,.07);at(geoBox,carved,0,base+h*.52,r+.16,w*2,.048,.07)}
+   if(door){
+    for(const side of [-1,1])for(const y of [.39,1.13]){
+     at(geoBox,shadow,side*.257,y,r+.126,.458,.612,.044);
+     at(geoBox,carved,side*.257,y,r+.149,.413,.562,.04);
+    }
+    at(sphere,highlight,.36,.77,r+.214,.067,.067,.073);
+   }else{
+    at(geoBox,carved,0,base-.036,r+.16,w*2+.28,.087,.29);
+    at(geoBox,carved,0,base+h*.53,r+.16,.045,h,.07);at(geoBox,carved,0,base+h*.52,r+.16,w*2,.048,.07)}
   }
   if(emerald||porcelain){
    const trim=porcelain?blue:highlight;
@@ -255,16 +326,23 @@ export function landmark(kind){
     flap.computeVertexNormals();add(flap,j%2?stripe:linen);flap.dispose();
    }
    const jardiniere=lathe([[.22,0],[.20,.09],[.30,.25],[.33,.45],[.36,.50],[.33,.54],[.27,.49]]),leaf=mat('#657e46');
-   const blooms=mat(porcelain?'#b98596':'#ba7d68');
+   const blooms=mat(porcelain?'#e88b9b':'#d84240'),bud=new T.SphereGeometry(1,6,4);
+   const blade=new T.OctahedronGeometry(1);
    for(const side of [-1,1]){
     const x=side*1.31,z=1.99;add(jardiniere,porcelain?paint:carved,x,.14,z);
     for(let i=0;i<23;i++){
      const a=i*2.399,r=.31*Math.sqrt(i/23),px=x+r*Math.cos(a),pz=z+r*Math.sin(a),y=.73+.17*(1-r/.31);
-     add(sphere,leaf,px,y,pz,.054,.135,.045,.63*Math.sin(a),0,.65*Math.cos(a));
-     if(i%3===0)add(sphere,blooms,px,y+.12,pz,.052,.046,.049);
+     add(blade,leaf,px,y,pz,.061,.148,.036,.79*Math.sin(a),0,-.81*Math.cos(a));
+     if(i%2===0){
+      for(let k=0;k<5;k++){
+       const angle=a+k*Math.PI*.40,dx=.033*Math.cos(angle),dz=.033*Math.sin(angle);
+       add(bud,blooms,px+dx,y+.098-.7*dz,pz+dz,.038,.032,.027,.54,angle,.17);
+      }
+      add(bud,highlight,px,y+.112,pz+.016,.025,.026,.025);
+     }
     }
    }
-   jardiniere.dispose();
+   jardiniere.dispose();blade.dispose();bud.dispose();
   }
 
   if(porcelain){const handle=new T.TorusGeometry(.80,.125,10,40);add(handle,paint,1.83,1.55,0,.88,1,1);handle.dispose()}

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {windowLight} from './window-light.js';
 import {scannedSurface} from './scanned-surfaces.js';
 import {windowGlass,paintedWood} from './surface-details.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -72,13 +73,19 @@ export function farmhouse(){
  const dark=surface('#4c4239'),metal=surface('#554c43','','',{metalness:.48,roughness:.44}),brass=surface('#ba9253','','',{metalness:.52,roughness:.38});
  const sashWood=scannedSurface('oak','#ffe6be',1.8),putty=surface('#e4d9bd'),reveal=surface('#8e816c','farmBoards');
  const glass=windowGlass(true),linen=scannedSurface('linen','#fff4d9',3);linen.side=T.DoubleSide;
- box(fixed,stone,0,-.22,0,7.8,.44,6.16);const boards=surface('#fff3dd','farmBoards','',{roughness:.47});
+ box(fixed,stone,0,-.22,0,7.8,.44,6.16);const boards=surface('#fff3dd','farmBoards','',{roughness:.42});
+ // Preserve the wood's actual grain direction on both the decking and boards.
+ for(const m of [boards,wood,reveal]){m.bumpMap=m.map;m.bumpScale=.013}
+ wood.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   diffuseColor.rgb=pow(diffuseColor.rgb,vec3(.75))*vec3(1.06,.94,.84);`);
+ };
  // Project the openings in house space. The oblique footprint stays attached to the
  // floor through camera orbits and the flight; its luminance retains the board grain.
  boards.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 floorPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloorPoint=position;');
   shader.fragmentShader='varying vec3 floorPoint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   diffuseColor.rgb=pow(diffuseColor.rgb,vec3(.69))*vec3(1.18,1.05,.92);`)
+   diffuseColor.rgb=pow(diffuseColor.rgb,vec3(.638))*vec3(1.24,1.09,.95);`)
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    float span=floorPoint.x+3.82;
    vec2 pane=vec2(floorPoint.z-.52*span, floorPoint.y+.48*span-1.68);
@@ -89,6 +96,10 @@ export function farmhouse(){
    float door=1.-smoothstep(.69,.80,abs(floorPoint.x-depth*1.92));
    door*=1.-smoothstep(2.15,2.26,depth*.92);
    float incoming=max(sun,door);
+   float skirting=smoothstep(0.,.46,min(3.79-abs(floorPoint.x),2.94-abs(floorPoint.z)));
+   diffuseColor.rgb*=.66+.34*skirting;
+   float bounced=exp(-dot(pane,pane)*.71);
+   totalEmissiveRadiance+=diffuseColor.rgb*vec3(.69,.31,.09)*bounced;
    totalEmissiveRadiance+=diffuseColor.rgb*vec3(4.5,2.4,.88)*incoming;`);
  };
  box(fixed,boards,0,.021,0,7.7,.07,6.06,2.2);
@@ -186,15 +197,19 @@ export function farmhouse(){
   box(entry,stone,x,.17,1.31,.24,.20,.24);
   box(entry,porchTrim,x,1.39,1.31,.113,2.39,.113);
   for(const h of [.36,2.44])box(entry,porchTrim,x,h,1.31,.161,.09,.16);
+  const spindle=new T.LatheGeometry([[.106,.34],[.114,.39],[.091,.45],[.068,.58],[.097,.61],[.093,.66],[.07,.69],[.084,1.04],[.061,1.73],[.082,2.20],[.112,2.24],[.105,2.31],[.119,2.42]].map(p=>new T.Vector2(...p)),14);
+  mesh(entry,spindle,porchTrim,x,0,1.31);
   const inward=-Math.sign(x);
+  tube(entry,porchTrim,[[x,2.03,1.36],[x+inward*.12,2.30,1.36],[x+inward*.36,2.45,1.36],[x+inward*.48,2.49,1.36]],.032);
   box(entry,shutterWood,x+inward*.16,2.35,1.31,.068,.49,.068).rotation.z=-inward*.76;
  }
+ for(let j=-13;j<=13;j++)box(entry,porchTrim,j*.226,2.48,1.36,.081,.108,.11);
  box(entry,porchTrim,0,2.58,1.31,6.30,.15,.16);
  box(entry,slate,0,2.85,.74,6.52,.12,1.82,1.6).rotation.x=.24;
  box(entry,porchTrim,0,2.64,1.60,6.50,.11,.09);
  const lantern=group(entry,-1.12,1.98,.23);
  box(lantern,metal,0,.17,.04,.045,.06,.28);box(lantern,metal,0,-.015,.14,.16,.22,.14);
- box(lantern,surface('#f2c36e','','',{emissive:0xc4772e,emissiveIntensity:.55}),0,-.009,.15,.126,.16,.146);
+ box(lantern,surface('#f2c36e','','',{emissive:0xffb552,emissiveIntensity:1.4}),0,-.009,.15,.126,.16,.146);
  for(const side of [-1,1])box(lantern,metal,side*.062,-.01,.23,.012,.17,.014);
  box(lantern,metal,0,.097,.15,.19,.028,.18);
  // A shallow porch shelters the front door. Its posts leave the centre aisle open.
@@ -258,12 +273,14 @@ export function farmhouse(){
  for(const x of [-.19,.19])for(const z of [-.17,.17]){const h=z>0?.98:.47;box(chair,wood,x,h*.5,z,.056,h,.056)}
  for(let k=-2;k<=2;k++)box(chair,wood,k*.078,.77,.17,.031,.43,.036);box(chair,wood,0,1.02,.17,.49,.089,.057);
  const lamp=group(table,-.47,1.0,-.17);ball(lamp,brass,0,.073,0,.096,.068,.096);box(lamp,metal,0,.145,0,.068,.14,.068);
+ ball(lamp,surface('#ffbc5d','','',{emissive:'#ffa742',emissiveIntensity:2.6}),0,.235,0,.028,.064,.028);
  ball(lamp,surface('#eed5a3','','',{transparent:true,opacity:.44}),0,.253,0,.069,.113,.069);
  const cabinet=group(shell.front,1.44,0,-.36);box(cabinet,wood,0,.61,0,.88,1.1,.44);
  for(let j=0;j<3;j++){box(cabinet,wood,0,.31+j*.30,-.24,.80,.26,.049);for(let x of [-.22,.22])ball(cabinet,brass,x,.32+j*.30,-.28,.027,.027,.023)}
  box(cabinet,wood,0,1.20,0,1.01,.078,.55);
- const shelf=group(shell.front,1.49,1.89,-.18);box(shelf,wood,0,0,-.07,1.02,.061,.25);
- for(let k=0;k<6;k++)box(shelf,surface(['#a57854','#746752','#707c71'][k%3]),-.34+k*.10,.16,-.08,.081,.22+(k%3)*.045,.135);
+ const shelf=group(shell.front,1.34,1.89,-.18);box(shelf,wood,0,0,-.07,.77,.061,.25);
+ for(const x of [-.29,.29])tube(shelf,brass,[[x,-.21,.068],[x,-.08,-.012],[x,-.031,-.146]],.015);
+ for(let k=0;k<6;k++)box(shelf,surface(['#a57854','#746752','#707c71'][k%3]),-.26+k*.10,.141+(k%3)*.0225,-.08,.081,.22+(k%3)*.045,.135);
  // Travel chest against the wall; evening light picks out the metal bands.
  box(shell.front,wood,2.92,.36,-.39,1.04,.65,.58);for(const x of [2.57,3.27])box(shell.front,metal,x,.37,-.40,.051,.68,.60);
  const clock=group(shell.front,-2.05,2.53,-.14);ball(clock,wood,0,0,0,.22,.22,.055);ball(clock,linen,0,0,-.045,.18,.18,.025);
@@ -276,6 +293,12 @@ export function farmhouse(){
  const porchLamp=new T.PointLight('#ffb359',0,5,2);porchLamp.position.set(-.86,1.85,3.58);root.add(porchLamp);
  const lampGlow=new T.PointLight('#ffc470',6,3.2,2);lampGlow.position.set(2.1,1.42,-1.70);root.add(lampGlow);
  for(const a of [fixed,bed,table,...Object.values(shell)])batch(a);
- root.userData.breeze=(time,evening)=>{porchLamp.intensity=evening?22:0;if(glass.userData.lamplight)glass.userData.lamplight.value=evening?1:0;if(root.visible)for(const move of curtains)move(time)};
+ // These share their axis with the projected light on the boards. Keep the
+ // beams on the removable left wall so cut-away shots cannot leave them floating.
+ const rays=windowLight([[[0,1.68,-.19],[1.82,-.08,-3.67],.52],
+   [[-.37,1.98,-.19],[1.76,.014,-4.22],.176],[[.37,1.98,-.19],[2.50,.014,-4.22],.23],
+   [[-.41,1.32,-.19],[.92,.018,-2.90],.109]],'#ffdc9a',.094);
+ rays.userData.privateGeo=true;shell.left.add(rays);
+ root.userData.breeze=(time,evening)=>{rays.material.uniforms.density.value=evening?.128:.094;porchLamp.intensity=evening?22:0;if(glass.userData.lamplight)glass.userData.lamplight.value=evening?1:0;if(root.visible)for(const move of curtains)move(time)};
  root.userData.shell=shell;return root;
 }

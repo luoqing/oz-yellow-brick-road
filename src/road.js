@@ -10,9 +10,9 @@ export function roadBreak(start,end){
 export function yellowBrickwork(south, length, centre, random, material){
  const points=[],normals=[],uv=[],colours=[],indices=[];
  const rows=52,step=length/rows,stone=new T.Color();
- const tint=['#ffe49a','#f1ca7d','#fcda90','#f3d187','#eac173','#ffe29d'];
- function vertex(x,y,d,n,time){
-  points.push(x,y,south-d);normals.push(...n);uv.push((x+time)*.62,(d+time)*.62);colours.push(stone.r,stone.g,stone.b);
+ const tint=['#ffd574','#ebb761','#ffd682','#f3bf69','#eab559','#ffdd87'];
+ function vertex(x,y,d,n,time,occlusion=1){
+  points.push(x,y,south-d);normals.push(...n);uv.push((x+time)*.62,(d+time)*.62);colours.push(stone.r*occlusion,stone.g*occlusion,stone.b*occlusion);
  }
  function pos(u,d){return centre(d)+u*(1.77+.052*Math.sin(d*1.6))}
  for(let row=0;row<rows;row++){
@@ -32,7 +32,7 @@ export function yellowBrickwork(south, length, centre, random, material){
     const next=(k+1)%4,normal=[[0,.7,.7],[.7,.7,0],[0,.7,-.7],[-.7,.7,0]][k];
     const at=points.length/3;
     for(const [v,high] of [[outside[k],false],[outside[next],false],[inset[next],true],[inset[k],true]]){
-     const [u,d]=v;vertex(pos(u,d),high?h+.024*(1-u*u)+u*tilt:.029,d,normal,variation);
+     const [u,d]=v;vertex(pos(u,d),high?h+.024*(1-u*u)+u*tilt:.029,d,normal,variation,high?.93:.46);
     }indices.push(at,at+1,at+2,at,at+2,at+3);
    }
   }

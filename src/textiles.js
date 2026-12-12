@@ -1,17 +1,18 @@
 import * as T from 'three';
+import {scannedSurface} from './scanned-surfaces.js';
 
 let quilt,linen,lace;
 export function cloth(printed=false){
  if(printed){
   if(!quilt){const map=new T.TextureLoader().load(worldMedia.kansasQuilt);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
-   quilt=new T.MeshStandardMaterial({map,roughness:.99,side:T.DoubleSide})}
+   quilt=new T.MeshStandardMaterial({map,normalMap:scannedSurface('linen','#fff4d9',3).normalMap,normalScale:new T.Vector2(.25,.25),roughness:.97,side:T.DoubleSide})}
   return quilt;
  }
  if(linen)return linen;
  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#f0e3d0';ctx.fillRect(0,0,128,128);
  for(let i=0;i<128;i++){ctx.fillStyle=i%3?'rgba(255,255,255,.14)':'rgba(84,63,40,.07)';ctx.fillRect(i,0,1,128);ctx.fillStyle='rgba(115,89,67,.05)';ctx.fillRect(0,i,128,1)}
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(4,3);tex.anisotropy=4;
- return linen=new T.MeshStandardMaterial({map:tex,roughness:.99,side:T.DoubleSide});
+ return linen=new T.MeshStandardMaterial({map:tex,normalMap:scannedSurface('linen','#fff4d9',3).normalMap,normalScale:new T.Vector2(.19,.19),roughness:.94,side:T.DoubleSide});
 }
 export function cushion(){
  // Two sewn faces share a flat hem. The stuffing thins out before the corners.
