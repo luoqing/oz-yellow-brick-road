@@ -1,3 +1,4 @@
+import {loadCast,bindCast,poseCast,passenger} from './tripo.js';
 import {fitSpeech} from './speech.js';
 import {stageDialogue} from './dialogue.js';
 import {refineCast,performCast,refineQueen} from './cast-performance.js';
@@ -189,7 +190,7 @@ class OzWorld{
   if(this.closed){hdr.dispose();return}hdr.mapping=T.EquirectangularReflectionMapping;hdr.colorSpace=T.SRGBColorSpace;
   const pmrem=new T.PMREMGenerator(this.renderer);this.skyLightMap=pmrem.fromEquirectangular(hdr);this.scene.environment=this.skyLightMap.texture;this.scene.environmentIntensity=.54;pmrem.dispose();hdr.dispose();
  });
- this.ready=Promise.all(castNames.map(model)).then(gs=>{if(this.closed)return;gs.forEach((g,i)=>{let root=group(this.party),pivot=group(root),skin=g.scene.clone(true);pivot.add(skin);
+ this.ready=Promise.all([Promise.all(castNames.map(model)),Promise.all(castNames.slice(0,2).map(loadCast))]).then(([gs,cast])=>{if(this.closed)return;gs.forEach((g,i)=>{let root=group(this.party),pivot=group(root),skin=g.scene.clone(true);pivot.add(skin);
  if(i===3){
   weatherTin(skin);
   skin.traverse(o=>{if(/^Ladybug/.test(o.name))o.visible=false});
@@ -255,7 +256,7 @@ class OzWorld{
   }
  }
  if(i===0){f.basket=[];skin.traverse(n=>{if(/Basket|Wicker/.test(n.name))f.basket.push(n)})}
- refineCast(f,i);
+ refineCast(f,i);if(i<2)bindCast(f,i,cast[i]);
  });this.applyFootwear();this.place(true)});
  this.tick=this.tick.bind(this);this.raf=requestAnimationFrame(this.tick)}
  fit(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
@@ -574,7 +575,7 @@ class OzWorld{
   if(!this.plazaBalloon||this.balloonFlight)return false;
   const g=this.plazaBalloon;
   this.balloonFlight={g,home:g.position.clone(),time:0,mode:this.mode,yaw:this.angle,pitch:this.pitch,party:this.party.visible,onLand};
-  const passengers=group(g);this.balloonFlight.passengers=passengers;for(const i of [0,1]){const puppet=this.friends[i].skin.clone(true);puppet.scale.multiplyScalar(i?.50:.57);puppet.position.set(i?.23:-.13,.11,.01);puppet.rotation.y=2.9;passengers.add(puppet)}
+  const passengers=group(g);this.balloonFlight.passengers=passengers;for(const i of [0,1]){const puppet=passenger(this.friends[i]);puppet.scale.multiplyScalar(i?.50:.57);puppet.position.set(i?.23:-.13,.11,.01);puppet.rotation.y=2.9;passengers.add(puppet)}
   this.mode='balloonTour';this.keys.clear();this.party.visible=false;this.angle=2.91;this.pitch=.21;
   AudioBook.start();return true;
  }
@@ -1313,7 +1314,7 @@ class OzWorld{
   const rise=T.MathUtils.smoothstep(e.time,.55,3.85);
   e.balloon.position.copy(e.origin).add(V(1.6*rise,5*rise,-3*rise));e.balloon.rotation.z=.045*Math.sin(v*5);this.camera.position.set(this.mark.x+5,3.1,this.mark.z+10+rise*3);this.camera.lookAt(this.mark.x+.8,2.7+rise*2.1,this.mark.z-1)}
  else{e.bird.position.set(3.46-v*2.36,.60+1.3*Math.sin(v*Math.PI)+v*1.1,this.country.offset-274-8*v);e.bird.rotation.y=1.18;e.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*Math.sin(e.time*9)*.44);let passenger=this.friends[2];if(passenger){passenger.root.position.copy(e.bird.position).add(V(.36,-.93,.14));passenger.root.scale.setScalar(.93);passenger.pivot.rotation.z=-.61*(1-v);passenger.root.position.y=T.MathUtils.lerp(passenger.root.position.y,this.footing(passenger.root.position.x,passenger.root.position.z),T.MathUtils.smoothstep(v,.72,1))}}}
- this.renderer.render(this.scene,this.camera);
+ poseCast(this);this.renderer.render(this.scene,this.camera);
  if(this.pickup?.onDone&&this.pickup.time>=9.35){
   const done=this.pickup.onDone;this.pickup.onDone=null;done();
  }

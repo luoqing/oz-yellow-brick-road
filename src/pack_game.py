@@ -6,17 +6,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets'
-target = ROOT.parent / '黄砖路尽头.html'
+target = ROOT.parent / '实测/Tripo版/黄砖路尽头-Tripo.html'
 media_source = (ASSETS / 'world-media.js').read_text()
 world_media = json.loads(media_source.split('=', 1)[1][:-1])
 files = {}
 def uri(path):
     name = path.relative_to(ROOT).as_posix()
     if name not in files:
-        mime = 'audio/mpeg' if path.suffix == '.mp3' else 'image/webp'
+        mime = 'audio/mpeg' if path.suffix == '.mp3' else 'model/gltf-binary' if path.suffix=='.glb' else 'image/webp'
         files[name] = 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
     return name
 
+for f in (ASSETS / 'tripo').glob('*.glb'):
+    uri(f)
 for f in ASSETS.glob('*.webp'):
     if f.stem.startswith(('tree', 'film-')) or f.stem in ('vista','kansas-quilt'):
         continue
