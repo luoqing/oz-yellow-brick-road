@@ -288,16 +288,23 @@ export function refineCast(f,index){
 
 // During stance the paw travels backwards at near ground speed. On the
 // return stroke the leg lifts and the toes roll through to the next step.
+// Phase per metre, reach, clearance, front-to-rear delay. A small dog
+// trots quickly, the lion takes longer steps and the tin boots barely lift.
+const gait=[
+ [4.55,.30,.08,0],[8.1,.18,.103,.22],[4.78,.305,.118,0],
+ [5.13,.283,.078,0],[4.6,.32,.109,.70]
+];
 function walkLegs(f,index,strength,phase){
+ const [,length,lift,delay]=gait[index];
  const animal=index===1||index===4;
  for(const [part,base,rotation] of f.limbs){
   const front=animal&&base.z>0;
-  const angle=phase+(base.x>0?0:Math.PI)+(front?Math.PI+.4:0);
+  const angle=phase+(base.x>0?0:Math.PI)+(front?Math.PI+delay:0);
   const stride=Math.asin(.88*sin(angle))/Math.asin(.88)*strength;
   const clear=Math.max(0,cos(angle))**2*strength;
   const foot=/^Paw|^Boot|^Leather_boot/.test(part.name);
-  const length=animal?.212:index===3?.276:.284;
-  const travel=length*stride+(animal?(front?.049:-.049)*strength:0),raise=(animal?.144:.107)*clear;
+
+  const travel=length*stride+(animal?(front?.049:-.049)*strength:0),raise=lift*clear;
   part.position.copy(base);part.rotation.copy(rotation);
   if(foot){
    part.position.z+=travel;part.position.y+=raise;
@@ -326,8 +333,8 @@ export function performCast(f,index,world,moving,dt,t){
  const distance=Math.hypot(f.root.position.x-state.last.x,f.root.position.z-state.last.z);
  state.last.copy(f.root.position);
  const walk=moving&&!f.npc&&!f.napping&&!world.lionLeap&&!world.strawLift&&!world.pickup;
- state.speed+=((walk?1:0)-state.speed)*(1-Math.exp(-15*dt));
- if(walk)state.phase=(state.phase+Math.min(distance*(index===1?8.1:4.3),dt*(index===1?22:16)))%tau;
+ state.speed+=((walk?Math.min(1,distance/Math.max(.001,dt*2.4)):0)-state.speed)*(1-Math.exp(-15*dt));
+ if(walk)state.phase=(state.phase+Math.min(distance*gait[index][0],dt*(index===1?27:19)))%tau;
  const phase=state.phase,strength=state.speed,swing=sin(phase)*strength;
  const speaking=world.speakingRole===cast[index],voice=speaking?world.jawAmount:0;
  const blinking=(t+.24*sin(t*1.37)+index*1.62)%(3.9+index*.31);
@@ -338,7 +345,7 @@ export function performCast(f,index,world,moving,dt,t){
  }
  if(index===0){
   if(state.basket){
-   state.basket.rotation.x=.49*swing;
+   state.basket.rotation.x=.31*swing;
    state.basket.visible=!(world.pickup||world.lionLeap||world.encore?.kind==='balloon'||
     world.chapter===0&&world.step===1||world.chapter===3&&world.step===0&&world.mode==='action');
   }
@@ -346,7 +353,7 @@ export function performCast(f,index,world,moving,dt,t){
    for(const side of sides){
     const suffix=side>0?'R':'L',hip=f.joints['Hip'+suffix],ankle=f.joints['Ankle'+suffix];
     const lift=Math.max(0,cos(phase)*side)**2*strength;
-    hip.rotation.x=-side*swing*.51;
+    hip.rotation.x=-side*swing*.46;
     hip.scale.y=(1-.11*lift)/cos(hip.rotation.x);
     ankle.rotation.x=-hip.rotation.x+.33*lift;
     f.joints['Shoulder'+suffix].rotation.x=side*swing*.35;
@@ -377,13 +384,13 @@ export function performCast(f,index,world,moving,dt,t){
     brow.rotation.z=T.MathUtils.damp(brow.rotation.z,side*(timid?-.21:world.lionLeap?.51:.19),9,dt);
    }
    state.tilt.rotation.y=(timid?.12:.05)*sin(t*(index===1?2.25:1.34));
-   state.tilt.rotation.x=(f.napping?.18:timid?.12:0)+.049*voice+.035*cos(phase*2)*strength;
+   state.tilt.rotation.x=(f.napping?.18:timid?.12:0)+.049*voice+.008*cos(phase*2)*strength;
    state.tilt.rotation.z=timid?.063*sin(t*4):index===1?.105*sin(t*2.34):0;
   }
  }
- if(walk){
-  f.pivot.position.y=.026*(1-Math.abs(sin(phase)))*strength;
-  f.pivot.rotation.x=(index===2?.07:.03)*strength+.012*cos(phase*2)*strength;
+ if(walk||strength>.001&&!f.npc&&!world.pickup&&!world.strawLift&&!world.lionLeap){
+  f.pivot.position.y=.006*(1-Math.abs(sin(phase)))*strength;
+  f.pivot.rotation.x=(index===2?.026:.014)*strength+.003*cos(phase*2)*strength;
  }
 }
 

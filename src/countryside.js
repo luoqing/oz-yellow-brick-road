@@ -194,7 +194,7 @@ riverStone.onBeforeCompile=shader=>{
   diffuseColor.rgb=mix(siltstone,siltstone*vec3(.66,.88,.46),lichen*.86)*(.91+mottling*.33);`);
 };
 // The low sun catches the crowns. The retaining joints stay dark and rough.
-ochreStone.normalMap=cottageStone.normalMap;ochreStone.normalScale.setScalar(.34);
+ochreStone.normalMap=cottageStone.normalMap;ochreStone.normalScale.setScalar(.54);
 ochreStone.roughness=.52;
 ochreStone.onBeforeCompile=s=>{
  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
@@ -203,7 +203,7 @@ ochreStone.onBeforeCompile=s=>{
   diffuseColor.rgb=diffuseColor.rgb*(.91+.27*flake)+vColor.rgb*.055;
  `).replace('#include <roughnessmap_fragment>',`
   #include <roughnessmap_fragment>
-  roughnessFactor+=.23*(flake-.42);
+  roughnessFactor=clamp(roughnessFactor+.32*(flake-.42),.36,.78);
  `);
 };
 footpath.normalMap=forestFloor.normalMap;footpath.normalScale.setScalar(.48);

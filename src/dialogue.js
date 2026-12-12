@@ -1,0 +1,75 @@
+import {Vector3, MathUtils} from 'three';
+
+// Stay on one side of the eyeline when speakers trade lines. Puzzle close-ups
+// keep the authored camera so the object stays under a dragging finger.
+const closeShots=new Set(['0-2','1-3','2-0','2-1','4-3','6-1']);
+const roles=['多萝西','托托','稻草人','铁皮人','胆小狮'];
+function face(from,to,dt){
+ const v=to.position,p=from.position;
+ const delta=Math.atan2(v.x-p.x,v.z-p.z)-from.rotation.y;
+ from.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-8*dt));
+}
+function pickSide(w,a,b,center,normal,radius){
+ function score(side){
+  const eye=center.clone().addScaledVector(normal,radius*side);
+  let points=normal.z*side*.35;
+  for(const person of [a,b]){
+   const p=person.position;
+   for(let i=1;i<=10;i++){
+    const t=i/10,x=MathUtils.lerp(p.x,eye.x,t),z=MathUtils.lerp(p.z,eye.z,t);
+    if(w.country.blocked(x,z,.16))points-=3;
+    for(const {root} of w.friends){
+     if(!root.visible||root===a||root===b||root===w.friends[1].root)continue;
+     if(Math.hypot(x-root.position.x,z-root.position.z)<.48)points-=4;
+    }
+   }
+  }
+  return points;
+ }
+ return score(1)>=score(-1)?1:-1;
+}
+export function stageDialogue(w,dt){
+ w.conversationPair=null;
+ if(w.sceneryOnly||w.mode!=='action'||w.pickup||w.strawLift||w.lionLeap||w.encore||w.watchBug||w.searchTin||w.melting||w.farewell||w.shoeTime!=null)return;
+ const key=w.chapter+'-'+w.step;
+ const [girl,,straw,tin,lion]=w.friends.map(f=>f.root);
+ let a=girl,b;
+ switch(key){
+ case '0-2': case '6-2': b=w.fairy;break;
+ case '1-0': case '4-3':b=straw;break;
+ case '1-2':b=tin;break;
+ case '1-3': case '2-0': case '6-1':b=lion;break;
+ case '2-1':a=straw;b=tin;break;
+ case '3-2':a=tin;b=w.mice[0];break;
+ case '4-2':b=w.witch;break;
+ case '5-0':if(!w.openScreen)return;b=w.showman;break;
+ case '5-1':a=tin;b=w.showman;break;
+ case '5-2':b=w.speakerName==='稻草人'?straw:w.showman;break;
+ default:return;
+ }
+ if(!a?.visible||!b?.visible)return;
+ w.conversationPair=[a,b];
+ face(a,b,dt);
+ // The scarecrow cannot swivel on his pole. The sleeves stay on the crossbar.
+ if(key!=='1-0')face(b,a,dt);
+ const speaker=w.friends[roles.indexOf(w.speakingRole||w.speakerName)]?.root;
+ for(const f of w.friends){
+  if(f.root===a||f.root===b||f.npc||f.napping||!f.root.visible||f.costume?.speed>.16)continue;
+  face(f.root,speaker===a?a:b,dt);
+ }
+ if(!closeShots.has(key))return;
+ const line=new Vector3().subVectors(b.position,a.position);line.y=0;
+ const span=line.length(),normal=new Vector3(line.z,0,-line.x).normalize();
+ const center=a.position.clone().lerp(b.position,.51);
+ center.y+=key==='1-0'?1.17:.98;
+ const radius=Math.max(3.3,(span+1.85)*1.16/Math.min(1.42,w.camera.aspect));
+ if(w.shot?.key!==key)w.shot={key,side:key==='6-1'?1:pickSide(w,a,b,center,normal,radius)};
+ if(key==='2-0'){
+  // Shoot back across the gap. The waiting companions remain on the near bank.
+  const eye=center.clone().add(new Vector3(-.72*radius,.55*radius,-.85*radius));
+  w.camera.position.copy(eye);w.camera.lookAt(center);return;
+ }
+ const eye=center.clone().addScaledVector(normal,radius*w.shot.side);
+ eye.addScaledVector(line.normalize(),-.13*radius);eye.y+=.66+.10*radius;
+ w.camera.position.copy(eye);w.camera.lookAt(center);
+}

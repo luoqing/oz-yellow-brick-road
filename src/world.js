@@ -1,3 +1,4 @@
+import {stageDialogue} from './dialogue.js';
 import {refineCast,performCast,refineQueen} from './cast-performance.js';
 import {westernWitch,gingerCat} from './story-actors.js';
 import * as T from 'three';
@@ -454,7 +455,7 @@ class OzWorld{
  nearbyEncounter(){
   const candidates=[];
   for(const f of this.friends)if(f.npc&&f.root.visible&&f.root.userData.encounter)candidates.push(f.root);
-  for(const entry of this.worldPropSets||[])if(entry.root.visible)candidates.push(...entry.root.children.map(child=>{child.userData.encounter=entry.root.userData.encounter;return child}));
+  for(const entry of this.worldPropSets||[])if(entry.root.visible&&!(entry.c===1&&entry.s===0&&!this.friends[2]?.npc))candidates.push(...entry.root.children.map(child=>{child.userData.encounter=entry.root.userData.encounter;return child}));
   return candidates.map(root=>{const at=root.getWorldPosition(V());return {root,d:Math.hypot(at.x-this.pos.x,at.z-this.pos.z)}}).filter(e=>e.d<2.5).sort((a,b)=>a.d-b.d)[0]?.root;
  }
  buildProps(){this.fairy=null;this.showman=null;this.lionAwake=false;this.screen=null;this.shutters=[];this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.bugPath=null;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
@@ -590,7 +591,7 @@ class OzWorld{
  }
  place(snap){if(snap)this.settle(this.pos);let c=this.chapter,s=this.step;this.friends.forEach((f,i)=>{f.sh.visible=true;let recruited=i===0||i===1&&(c>0||s>0)||c>=2||c===1&&s>=(i===2?1:i===3?3:4);
  let npc=i===1&&c===0&&s===0||i>=2&&!recruited;
- delete f.root.userData.encounter;f.path=null;f.repath=0;f.npc=npc;for(const joint of f.liftingArms)joint.rotation.set(0,0,0);if(i===2)poseStrawArms(f,npc?1:0);for(const [part,base] of f.limbs)part.position.x=base.x;for(const [eye,h] of f.eyelids)eye.scale.y=h;f.root.scale.setScalar([.89,.86,.93,.92,.94][i]);f.root.visible=this.fieldWalk?i<=1:recruited||npc;if(c===5&&s===3&&i===1)f.root.visible=!!this.encore;f.napping=c===3&&i===4&&(s>0||this.mode==='action');
+ delete f.root.userData.encounter;f.path=null;f.repath=0;f.parked=null;f.npc=npc;for(const joint of f.liftingArms)joint.rotation.set(0,0,0);if(i===2)poseStrawArms(f,npc?1:0);for(const [part,base] of f.limbs)part.position.x=base.x;for(const [eye,h] of f.eyelids)eye.scale.y=h;f.root.scale.setScalar([.89,.86,.93,.92,.94][i]);f.root.visible=this.fieldWalk?i<=1:recruited||npc;if(c===5&&s===3&&i===1)f.root.visible=!!this.encore;f.napping=c===3&&i===4&&(s>0||this.mode==='action');
  if(i===3&&!this.sceneryOnly&&(c===0||c===1&&s<2))f.root.visible=false;
  if(c===4&&i>=2&&s>0)f.root.visible=s===3&&i===2;
  if(f.head&&f.headBase)f.head.rotation.copy(f.headBase);
@@ -622,6 +623,12 @@ class OzWorld{
   }
  }
  offset(i){
+  if(this.mode==='action'&&i){
+   // Leave the line between Dorothy and the lion free, including the return shot.
+   if(this.chapter===6&&this.step===1)return V([0,.81,-.55,-2.18,-1.96][i],0,[0,.32,-1.59,-1.60,.04][i]);
+   if(this.chapter===2&&this.step===0)return V([0,.62,-1.46,1.35,-1.85][i],0,[0,.68,1.78,1.84,.16][i]);
+   if(this.chapter===1&&this.step===3)return V([0,.77,-1.06,1.16,0][i],0,[0,.34,1.15,1.22,0][i]);
+  }
   if(this.chapter===6&&this.step===2&&this.mode==='action'&&i){
    // Keep a clear space between Glinda and the group during the goodbyes.
    return V([0,.72,-1.5,1.47,-1.25][i],0,[0,.75,-.72,.06,1.27][i]);
@@ -916,6 +923,8 @@ class OzWorld{
  for(const hit of ray.intersectObjects([this.party,this.worldProps],true)){
   let node=hit.object,shown=true,entry=null;while(node){shown=shown&&node.visible;if(node.userData.encounter)entry=node;node=node.parent}
   if(!shown||!entry)continue;
+  const [ci,si]=entry.userData.encounter;
+  if(ci===1&&si===0&&!this.friends[2].npc)continue;
   const at=hit.point;if(Math.hypot(at.x-this.pos.x,at.z-this.pos.z)<2.5){this.cb.encounter?.(...entry.userData.encounter);return}
   this.setDestination(at);return;
  }
@@ -943,6 +952,7 @@ class OzWorld{
  tick(now){this.raf=requestAnimationFrame(this.tick);let dt=Math.min(.065,(now-this.frameTime)/1000);this.frameTime=now;if(this.paused||document.hidden||!this.host.isConnected||!this.key||this.friends.length<castNames.length)return;this.speakPose();if(this.landing){this.landingTick(dt);return}if(this.balloonFlight){this.balloonTick(dt);return}if(this.mode==='ride'){this.rideTick(dt);return}this.angle+=dt*1.65*(Number(this.keys.has('KeyR'))-Number(this.keys.has('KeyQ')));if(this.tourOrbit>0){const step=Math.min(this.tourOrbit,dt*.71);this.angle+=step;this.tourOrbit-=step;if(!this.tourOrbit)this.onOrbitEnd?.()}
  this.gestureTime=Math.max(0,(this.gestureTime||0)-dt);this.elapsed+=dt;let t=this.elapsed,walk=this.mode==='walk',motion=false;
  if(walk){let dir=V((this.keys.has('KeyD')||this.keys.has('ArrowRight')?1:0)-(this.keys.has('KeyA')||this.keys.has('ArrowLeft')?1:0),0,(this.keys.has('KeyS')||this.keys.has('ArrowDown')?1:0)-(this.keys.has('KeyW')||this.keys.has('ArrowUp')?1:0));
+ if(this.axis)dir.set(this.axis.x,0,this.axis.z);
  if(dir.lengthSq()){dir.applyAxisAngle(V(0,1,0),this.angle);this.target=this.destination=null;this.autoApproach=false}
  else if(this.target){
   if(Math.hypot(this.target.x-this.pos.x,this.target.z-this.pos.z)<.09){
@@ -952,7 +962,7 @@ class OzWorld{
   if(this.target)dir.set(this.target.x-this.pos.x,0,this.target.z-this.pos.z);
  }
  if(dir.lengthSq()){
-  const step=Math.min(this.target?dir.length():Infinity,dt*(this.walkSpeed||1)*(this.autoApproach?Math.min(5.8,3.7+this.pos.distanceTo(this.mark)*.014):3.45));
+  const step=Math.min(this.target?dir.length():Infinity,dt*(this.axis?.power??1)*(this.walkSpeed||1)*(this.autoApproach?Math.min(5.8,3.7+this.pos.distanceTo(this.mark)*.014):3.45));
   dir.normalize();const n=this.pos.clone().addScaledVector(dir,step);
   const cup=this.cups.find(o=>Math.hypot(n.x-o.x,n.z-o.z)<.46);
   if(cup&&this.height<.22){if(this.target)this.jump();else this.cb.obstacle()}
@@ -1040,11 +1050,17 @@ class OzWorld{
   this.party.worldToLocal(hands);hands.y-=.14;const lift=T.MathUtils.smoothstep(this.amount,0,1);
   f.root.position.lerpVectors(this.puppyStart,hands,lift);f.root.rotation.y=girl.root.rotation.y+.8*lift;f.sh.visible=lift<.15;moving=false;
  }else if(f.npc){moving=false;}else if(f.napping){if(this.cart){f.root.position.copy(this.cart.position).add(V(-.12,.9,0));f.root.rotation.y=Math.PI/2}else f.root.position.set(1.4,this.footing(1.4,-4.3)+.26,-4.3);moving=false}
- else{const px=f.root.position.x,pz=f.root.position.z;if(i){moving=this.escort(f,i,dest,dt)}else f.root.position.copy(this.pos);let face=moving?(i?Math.atan2(f.root.position.x-px,f.root.position.z-pz):this.heading):(i?f.root.rotation.y:this.heading);f.root.rotation.y+=Math.atan2(Math.sin(face-f.root.rotation.y),Math.cos(face-f.root.rotation.y))*ease(18,dt)}
+ else{const px=f.root.position.x,pz=f.root.position.z;if(i){
+   // Once settled, do not keep walking into the same neighbour every frame.
+   if(motion)f.parked=null;
+   const rest=f.parked&&f.parked.distanceToSquared(this.pos)<.0004;
+   moving=!rest&&this.escort(f,i,dest,dt);
+   if(!motion&&(!moving||f.lastResolved?.distanceToSquared(f.root.position)<.000025))f.parked=this.pos.clone();
+  }else f.root.position.copy(this.pos);let face=moving?(i?Math.atan2(f.root.position.x-px,f.root.position.z-pz):this.heading):(!i&&this.pickup?this.heading:f.root.rotation.y);f.root.rotation.y+=Math.atan2(Math.sin(face-f.root.rotation.y),Math.cos(face-f.root.rotation.y))*ease(18,dt)}
  if(!f.lastFoot)f.lastFoot=f.root.position.clone();
  const strideDistance=Math.min(.38,Math.hypot(f.root.position.x-f.lastFoot.x,f.root.position.z-f.lastFoot.z));
  f.lastFoot.copy(f.root.position);f.stride=(f.stride||0)+(moving?strideDistance*(i===1?7.4:4.7):0);
- f.pivot.position.y=moving?Math.abs(Math.sin(f.stride))*.038:Math.sin(t*2.1+i)*.009;f.pivot.rotation.x=moving?.032*Math.sin(t*8+i):0;
+ f.pivot.position.y=0;f.pivot.rotation.x=0;
  if(i===2&&f.npc){
   f.pivot.rotation.z=.009*Math.sin(t*2.1);f.pivot.rotation.y=.012*Math.sin(t*.97);
   poseStrawArms(f,0,t);supportedSleeves(f,1,t);
@@ -1063,16 +1079,23 @@ class OzWorld{
   }
  }
  if(this.friends[4]?.napping)this.restLion(this.friends[4]);
- this.separateParty();if(this.cart)this.updateRopes();
+ this.separateParty();
+ for(const f of this.friends){
+  if(!motion&&!f.npc&&f.lastResolved?.distanceToSquared(f.root.position)<.000025)f.parked=this.pos.clone();
+  (f.lastResolved??=V()).copy(f.root.position);
+ }
+ if(this.cart)this.updateRopes();
  if(this.mode==='action'&&this.chapter===6&&this.step===2&&this.fairy){
   this.fairy.position.set(this.mark.x+2.45,.09,this.mark.z-1.87);
  }
- if(this.mode==='action'&&this.chapter===5&&this.step===1&&this.friends[3])this.friends[3].root.rotation.y=-.25;
+
  if(this.openScreen)this.shutters.forEach((leaf,i)=>leaf.rotation.y+=(-1.17+(i-1)*.23-leaf.rotation.y)*ease(2.2,dt));
  this.mixers.forEach(m=>m.update(dt));
  for(const [i,f] of this.friends.entries())if(f.head){const talking=this.speakingRole===['多萝西','托托','稻草人','铁皮人','胆小狮'][i];
-  f.head.rotation.x=f.headBase.x+(talking?.045*Math.sin(t*4):.012*Math.sin(t));
-  f.head.rotation.z=f.headBase.z+(talking?.035*Math.sin(t*2.3):0);
+  const wonder=i===2&&this.chapter===2&&this.step===1;
+  const tender=i===3&&(this.watchBug||this.chapter===3||this.chapter===5&&this.step===1);
+  f.head.rotation.x=f.headBase.x+(talking?.038*Math.sin(t*4):.006*Math.sin(t))+(tender?.11:0);
+  f.head.rotation.z=f.headBase.z+(talking?.035*Math.sin(t*2.3):0)+(wonder?.09:tender?-.056:0);
  }
  if(this.faceMeshes)performExpression(this.faceMeshes,this.chapter,this.step,this.mode,t,dt);if(this.bridgeMoving&&this.bridge)this.bridge.rotation.x+=(-.03-this.bridge.rotation.x)*ease(5,dt);
 
@@ -1080,7 +1103,7 @@ class OzWorld{
  if(this.splash)for(const o of this.splash.children){o.position.addScaledVector(o.userData.v,dt);o.userData.v.y-=dt*8;o.visible=o.position.y>.012}
  if(this.motes){this.motes.position.x=Math.sin(t*.23)*.28;this.motes.position.y=Math.sin(t*.31)*.15}
  if(this.hopTime>0){this.hopTime=Math.max(0,this.hopTime-dt);this.pos.y=this.footing(this.pos.x,this.pos.z)+Math.sin(this.hopTime/.45*Math.PI)*.48}
- this.country.stream(this.pos.x,this.pos.z);setNatureTime(t);this.butterflies.update(t,this.country,this.pos);this.follow(dt);
+ this.country.stream(this.pos.x,this.pos.z);setNatureTime(t);this.butterflies.update(t,this.country,this.pos);this.follow(dt);stageDialogue(this,dt);
  if(this.watchBug&&this.ladybug){
   this.watchBug+=dt;
   const tin=this.friends[3],p=tin.root.position,progress=T.MathUtils.smoothstep(this.watchBug,.4,4.4);
@@ -1116,7 +1139,7 @@ class OzWorld{
   const age=this.farewell.time+=dt,weight=T.MathUtils.smoothstep(age,0,.66);
   const here=friend.root.position,dx=here.x-this.pos.x,dz=here.z-this.pos.z;
   const face=(f,yaw)=>{const a=yaw-f.root.rotation.y;f.root.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*ease(6,dt)};
-  face(girl,Math.atan2(dx,dz));face(friend,Math.atan2(-dx,-dz));
+  this.conversationPair=[girl.root,friend.root];face(girl,Math.atan2(dx,dz));face(friend,Math.atan2(-dx,-dz));
   if(index===2&&friend.head)friend.head.rotation.z+=.24*Math.sin(Math.min(1,age/2.7)*Math.PI);
   const aim=here.clone().lerp(this.pos,.36);aim.y+=.96;
   const arm=(this.camera.aspect<1?5.5:2.91)+.23*Math.cos(age*.44);

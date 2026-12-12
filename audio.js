@@ -1,6 +1,7 @@
 // A single instrumental continues through the journey; dialogue ducks its gain.
 const AudioBook=(()=>{
 let ctx,main,music,voice=null,request=0,enabled=true,sceneActive=false;
+let underscore=.40;
 let musicEnabled=true,song=null,songId=0;
 function stopSong(){songId++;if(song){song.stop();song.disconnect();song=null}}
 async function playSong(){
@@ -75,7 +76,7 @@ function recording(clip){
 }
 function stopVoice(){
  request++;if(voice){const previous=voice;voice=null;previous.source.stop()}
- if(music)music.gain.setTargetAtTime(.43,ctx.currentTime,.14);
+ if(music)music.gain.setTargetAtTime(underscore,ctx.currentTime,.14);
 }
 async function speak(files,done,onClip){
  stopVoice();if(!enabled||document.hidden){done?.();return}
@@ -90,13 +91,19 @@ async function speak(files,done,onClip){
    const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);
    const ended=new Promise(resolve=>{source.onended=()=>{source.disconnect();resolve()}});
    voice={source,clip,track:jawTrack(buffer),start:ctx.currentTime};
-   music.gain.setTargetAtTime(.14,ctx.currentTime,.06);source.start();onClip?.(clip);
+   music.gain.setTargetAtTime(underscore*.32,ctx.currentTime,.06);source.start();onClip?.(clip);
    await ended;if(id!==request)return;voice=null;
   }catch(error){if(id!==request)return;console.warn('语音播放失败',clip,error);document.dispatchEvent(new Event('ozvoiceerror'));voice=null}
  }
- music.gain.setTargetAtTime(.43,ctx.currentTime,.14);done?.();
+ music.gain.setTargetAtTime(underscore,ctx.currentTime,.14);done?.();
 }
-return {start,fx,speak,jointCreak,footstep,brickNote,setMusic(v){if(musicEnabled===v)return;musicEnabled=v;v?playSong():stopSong()},get musicPlaying(){return Boolean(song)},stopVoice,get voiceFraction(){return voice?Math.min(1,(ctx.currentTime-voice.start)/voice.source.buffer.duration):0},setChapter(){start();if(!sceneActive){sceneActive=true;playSong()}},pause(){sceneActive=false;stopSong();stopVoice()},setEnabled(v){const changed=enabled!==v;enabled=v;if(!v){stopVoice();ctx?.suspend()}else{start();if(changed&&!song)playSong()}},get enabled(){return enabled},get speaker(){return voice&&ctx.state==='running'?voiceCast[voice.clip]||'':''},
+// Keep the road theme continuous. Leave space for the storm, creak and chase.
+function score(c,s){
+ underscore=[[.17,.24,.37,.42],[.39,.10,.24,.40],[.23,.31,.38,.20],
+  [.20,.13,.32,.42],[.34,.19,.14,.37],[.22,.38,.44,.23],[.38,.28,.30,.46]][c]?.[s]??.39;
+ if(music)music.gain.setTargetAtTime(underscore*(voice?.32:1),ctx.currentTime,.45);
+}
+return {start,fx,speak,score,jointCreak,footstep,brickNote,setMusic(v){if(musicEnabled===v)return;musicEnabled=v;v?playSong():stopSong()},get musicPlaying(){return Boolean(song)},stopVoice,get voiceFraction(){return voice?Math.min(1,(ctx.currentTime-voice.start)/voice.source.buffer.duration):0},setChapter(c){start();score(c,0);if(!sceneActive){sceneActive=true;playSong()}},pause(){sceneActive=false;stopSong();stopVoice()},setEnabled(v){const changed=enabled!==v;enabled=v;if(!v){stopVoice();ctx?.suspend()}else{start();if(changed&&!song)playSong()}},get enabled(){return enabled},get speaker(){return voice&&ctx.state==='running'?voiceCast[voice.clip]||'':''},
  get mouthOpening(){
   if(!voice||ctx.state!=='running')return 0;
   const frame=(ctx.currentTime-voice.start)/.032,i=Math.floor(frame),samples=voice.track;

@@ -10,7 +10,7 @@ export function roadBreak(start,end){
 export function yellowBrickwork(south, length, centre, random, material){
  const points=[],normals=[],uv=[],colours=[],indices=[];
  const rows=52,step=length/rows,stone=new T.Color();
- const tint=['#ffd574','#ebb761','#ffd682','#f3bf69','#eab559','#ffdd87'];
+ const tint=['#f8cd77','#eabb68','#f9d58a','#f0c06e','#eab463','#ffda86'];
  function vertex(x,y,d,n,time,occlusion=1){
   points.push(x,y,south-d);normals.push(...n);uv.push((x+time)*.62,(d+time)*.62);colours.push(stone.r*occlusion,stone.g*occlusion,stone.b*occlusion);
  }
@@ -26,13 +26,16 @@ export function yellowBrickwork(south, length, centre, random, material){
    const inset=[[left+.014,d0+.025],[right-.014,d0+.025],[right-.014,d1-.025],[left+.014,d1-.025]];
    const h=.066+.014*random(),tilt=(random()-.5)*.014,variation=random()*24;
    stone.set(tint[Math.floor(random()*tint.length)]);const first=points.length/3;
-   for(const [u,d] of inset)vertex(pos(u,d),h+.024*(1-u*u)+u*tilt,d,[0,1,0],variation);
-   indices.push(first,first+1,first+2,first,first+2,first+3);
+   for(const [u,d] of inset)vertex(pos(u,d),h+.024*(1-u*u)+u*tilt,d,[u===inset[0][0]?-.037:.037,1,d===inset[0][1]?.055:-.055],variation);
+   // A worn, slightly convex centre catches the grazing highlights.
+   const mid=(left+right)*.5,dMid=(d0+d1)*.5;
+   vertex(pos(mid,dMid),h+.024*(1-mid*mid)+mid*tilt+.009+.003*Math.sin(variation),dMid,[0,1,0],variation);
+   for(let k=0;k<4;k++)indices.push(first+k,first+(k+1)%4,first+4);
    for(let k=0;k<4;k++){
     const next=(k+1)%4,normal=[[0,.7,.7],[.7,.7,0],[0,.7,-.7],[-.7,.7,0]][k];
     const at=points.length/3;
     for(const [v,high] of [[outside[k],false],[outside[next],false],[inset[next],true],[inset[k],true]]){
-     const [u,d]=v;vertex(pos(u,d),high?h+.024*(1-u*u)+u*tilt:.029,d,normal,variation,high?.93:.46);
+     const [u,d]=v;vertex(pos(u,d),high?h+.024*(1-u*u)+u*tilt:.029,d,normal,variation,high?.92:.34);
     }indices.push(at,at+1,at+2,at,at+2,at+3);
    }
   }

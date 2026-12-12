@@ -86,7 +86,7 @@ body:has(.endpaper) .playhead{position:absolute;z-index:1;padding:24px;color:#ff
 .playing .quest-dock{order:2;align-self:center}
 .playing .quest-dock .tools,.playing .quest-dock .rack{justify-content:center}
 .playing #response:not(:empty){order:1;align-self:center;display:block}
-.playing [data-phase="walk"] .talk.settled,.playing [data-approach="near"] .talk{display:none}
+.playing [data-phase="walk"] .talk.settled{display:none}
 .playing [data-phase="walk"]:not(.scenic) .subtitle-rail{background:transparent}
 .playing [data-phase="walk"] .talk:not(.settled){padding:6px 16px;border-radius:12px;background:#20332e87}
 .playing .quest-dock .encounter{
@@ -247,3 +247,30 @@ body:has(.chapter-rest) .bar{display:none}
 @media(max-width:380px){.trail-controls{width:calc(100vw - 30px)}}
 .home-glow{position:absolute;z-index:5;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 80%,#fffde1,#fbe4ae);animation:back-home 1.6s ease-in-out both}
 @keyframes back-home{0%,100%{opacity:0}33%,46%{opacity:1}}
+
+#who img{height:1.9em;width:1.9em;border-radius:50%;object-fit:cover;vertical-align:middle;background:#f9f2de;margin-right:.44em;box-shadow:0 0 0 1px #ffe3aa}
+.playing .talk:not(.settled) .who::after{content:''}
+.playing .play:not(.scenic) .talk:not(.settled){background:linear-gradient(100deg,#102e29ab,#10282192);border-radius:14px;padding:6px 14px}
+#stick{display:none}
+.play[data-phase="walk"]:not(.scenic) #stick{
+ position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(24svh,145px);z-index:8;
+ width:100px;aspect-ratio:1;display:grid;place-items:center;touch-action:none;
+ border-radius:50%;border:1.6px solid #fffdf3dc;box-shadow:0 1px 5px #122b2b40,inset 0 0 8px #122b2b30;
+ background:#fffdf316;color:#fff8de;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+#stick i{background:#fffdf394;border:1.5px solid #fffdf3e6;height:42%;aspect-ratio:1;border-radius:100%;box-shadow:0 3px 8px #18332766}
+#stick span{position:absolute;bottom:-28px;background:#163a32c9;border-radius:14px;padding:2px 9px;font-size:13px}
+#stick.learned span{visibility:hidden}
+@media(max-height:520px){
+ .play[data-phase="walk"]:not(.scenic) #stick{width:82px;bottom:47px}
+ .playing .play[data-phase="walk"]:not(.scenic) .subtitle-rail{padding-inline:116px}
+ .playing .play[data-phase="walk"]:not(.scenic) .talk:not(.settled){font-size:14px;padding:4px 8px}
+}
+
+.play:not([data-phase="walk"]) .trail-controls{display:none}
+
+.playing .play[data-phase="action"] .talk.settled:has(.hint:empty){display:none}
+
+.playing .play[data-phase="action"]:has(.talk:not(.settled)) #heading{display:none}
+
+#toMark svg{color:#487060}
