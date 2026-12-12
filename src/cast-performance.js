@@ -262,15 +262,14 @@ function dressAnimal(f,body,head,lion){
     face.strand(k%2?'#8d8072':'#74675c',[x,.04,.369-.005*k],[x+side*.05,.005,.393-.005*k],[x+side*.063,-.118+.025*cos(k*73),.383-.005*k],.014,.04,4,4);
    }
    face.strand('#a29282',[side*.061,.135,.33],[side*.146,.198,.326],[side*.217,.104,.27],.022,.12);
-   coat.strand('#37709a',[0,.964,.504],[side*.456,.93,.454],[side*.32,.95,.05],.051,.88);
   }
  }
- if(!lion)coat.bead('#edb958',0,.887,.502,.065,.08,.025);
  locks.attach(head,lion?'Layered mane':'Toto’s ruff');
- coat.attach(body,lion?'Shoulders and haunches':'Wiry coat and collar');
+ coat.attach(body,lion?'Shoulders and haunches':'Wiry coat');
  face.attach(head,'Muzzle and whiskers');
  // The imported listen track is keyed on the head. Layer responsive
  // gestures below that track so the GLTF mixer preserves both motions.
+ f.costume.tail=body.children.find(o=>o.name.includes('swish'));
  const tilt=f.costume.tilt=new T.Group();
  tilt.name='Listen and respond';
  for(const part of [...head.children])tilt.add(part);
@@ -389,9 +388,13 @@ export function performCast(f,index,world,moving,dt,t){
     brow.position.y=T.MathUtils.damp(brow.position.y,.161+(timid?.018:.006*voice),9,dt);
     brow.rotation.z=T.MathUtils.damp(brow.rotation.z,side*(timid?-.21:world.lionLeap?.51:.19),9,dt);
    }
-   state.tilt.rotation.y=(timid?.12:.05)*sin(t*(index===1?2.25:1.34));
-   state.tilt.rotation.x=(f.napping?.18:timid?.12:0)+.049*voice+.008*cos(phase*2)*strength;
-   state.tilt.rotation.z=timid?.063*sin(t*4):index===1?.105*sin(t*2.34):0;
+   // Hold an attentive pose in a pause. Only move for a line or a stride.
+   const tilt=state.tilt.rotation;
+   const nod=index===4&&world.roarPose?-.32*world.roarPose:speaking?Math.sin(Math.PI*AudioBook.voiceFraction)*.045:0;
+   tilt.y=T.MathUtils.damp(tilt.y,timid?.055:0,7,dt);
+   tilt.x=T.MathUtils.damp(tilt.x,(f.napping?.18:timid?.091:0)+nod+.009*swing,9,dt);
+   tilt.z=T.MathUtils.damp(tilt.z,timid?-.039:index===1&&world.mode==='action'?.052:0,8,dt);
+   if(state.tail)state.tail.rotation.y=(index===1?.27:.12)*swing;
   }
  }
  if(walk||strength>.001&&!f.npc&&!world.pickup&&!world.strawLift&&!world.lionLeap){
