@@ -56,10 +56,15 @@ function jawTrack(buffer){
  if(jawTracks.has(buffer))return jawTracks.get(buffer);
  const pcm=buffer.getChannelData(0),hop=Math.round(buffer.sampleRate*.032);
  const track=new Float32Array(Math.ceil(pcm.length/hop));
+ track.round=new Float32Array(track.length);
  for(let j=0;j<track.length;j++){
   let power=0;const end=Math.min((j+1)*hop,pcm.length);
   for(let i=j*hop;i<end;i+=3)power+=pcm[i]*pcm[i];
   const rms=Math.sqrt(3*power/hop);
+  // Low-frequency voiced segments round the lips more than fricatives.
+  let flips=0;
+  for(let i=j*hop+1;i<end;i++)if((pcm[i-1]<0)!==(pcm[i]<0))flips++;
+  track.round[j]=Math.max(0,1-flips/64)*Math.min(1,rms/.055);
   track[j]=Math.min(1,Math.max(0,(rms-.009)/.138)**.64);
  }
  jawTracks.set(buffer,track);return track;
@@ -81,8 +86,10 @@ function stopVoice(){
 async function speak(files,done,onClip){
  stopVoice();if(!enabled||document.hidden){done?.();return}
  start();if(!ctx){done?.();return}
- const id=request;
- for(const clip of [].concat(files)){
+ const id=request,queue=[].concat(files);
+ // Fetch each hint while its line plays to avoid a false idle gap between clips.
+ for(const next of queue.slice(1))recording(next).catch(()=>{});
+ for(const clip of queue){
   try{
    const buffer=await recording(clip);
    if(id!==request)return;
@@ -104,6 +111,11 @@ function score(c,s){
  if(music)music.gain.setTargetAtTime(underscore*(voice?.32:1),ctx.currentTime,.45);
 }
 return {start,fx,speak,score,jointCreak,footstep,brickNote,setMusic(v){if(musicEnabled===v)return;musicEnabled=v;v?playSong():stopSong()},get musicPlaying(){return Boolean(song)},stopVoice,get voiceFraction(){return voice?Math.min(1,(ctx.currentTime-voice.start)/voice.source.buffer.duration):0},setChapter(c){start();score(c,0);if(!sceneActive){sceneActive=true;playSong()}},pause(){sceneActive=false;stopSong();stopVoice()},setEnabled(v){const changed=enabled!==v;enabled=v;if(!v){stopVoice();ctx?.suspend()}else{start();if(changed&&!song)playSong()}},get enabled(){return enabled},get speaker(){return voice&&ctx.state==='running'?voiceCast[voice.clip]||'':''},
+ get roundness(){
+  if(!voice)return 0;
+  const i=Math.floor((ctx.currentTime-voice.start)/.032),r=voice.track.round;
+  return ((r[i-1]||0)+2*(r[i]||0)+(r[i+1]||0))*.25;
+ },
  get mouthOpening(){
   if(!voice||ctx.state!=='running')return 0;
   const frame=(ctx.currentTime-voice.start)/.032,i=Math.floor(frame),samples=voice.track;

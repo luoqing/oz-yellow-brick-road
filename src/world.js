@@ -1,3 +1,4 @@
+import {fitSpeech} from './speech.js';
 import {stageDialogue} from './dialogue.js';
 import {refineCast,performCast,refineQueen} from './cast-performance.js';
 import {westernWitch,gingerCat} from './story-actors.js';
@@ -244,8 +245,7 @@ class OzWorld{
  root.scale.setScalar([.89,.86,.93,.92,.94][i]);let sh=shadow(root,i===1?.64:i===4?1.38:.9);root.userData.spot=['多萝西','床底','稻草人','铁皮人','狮子'][i];this.friends[i]={root,pivot,skin,limbs,sh,liftingArms,eyelids};if(i===0){this.faceMeshes=prepareExpressions(skin);this.friends[i].joints=actorJoints(skin)}
  let mix=new T.AnimationMixer(skin);g.animations.forEach(cl=>mix.clipAction(cl).play());this.mixers.push(mix);skin.traverse(o=>{if(/pondering|careful_nod/.test(o.name))this.friends[i].head=o});
  const f=this.friends[i];if(f.head)f.headBase=f.head.rotation.clone();
- if(i===2&&f.head)f.speak=mouth(f.head,-.066,.216,.083,.045);
- if(i===3&&f.head)f.speak=mouth(f.head,.014,.192,.064,.043,'#21333c');
+ if(i===0||i===2||i===3)f.speak=fitSpeech(f,i);
  if(i===4){
   let head;skin.traverse(part=>{if(/^Muzzle/.test(part.name))head=part.parent});
   if(head){
@@ -963,18 +963,24 @@ class OzWorld{
  e.preventDefault();if(e.type==='keydown')this.keys.add(e.code);else this.keys.delete(e.code);return}
  if(this.paused||(this.mode!=='walk'&&!this.brickRun)||!this.host.isConnected)return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)){if(e.code==='Space'&&document.activeElement?.tagName==='BUTTON')return;e.preventDefault();if(e.type==='keydown'){if(e.code==='Space')this.jump();this.keys.add(e.code)}else this.keys.delete(e.code)}};
  window.addEventListener('keydown',key,{signal});window.addEventListener('keyup',key,{signal});window.addEventListener('blur',()=>this.keys.clear(),{signal})}
- speakPose(){
-  const actor=AudioBook.speaker,amount=AudioBook.mouthOpening;
+ speakPose(dt){
+  const actor=AudioBook.speaker,target=AudioBook.mouthOpening;
+  const last=actor===this.speakingRole?this.jawAmount:0;
+  const amount=last+(target-last)*ease(target>last?33:21,dt);
   this.speakingRole=actor;this.jawAmount=amount;
-  const girl=this.friends[0];if(girl?.joints)girl.joints.Jaw.scale.y=.055+(actor==='多萝西'?2.15*amount:0);
   const jaw=role=>role===actor?amount:0;
-  for(const [i,f] of this.friends.entries())f.speak?.(jaw(['多萝西','','稻草人','铁皮人','胆小狮'][i]));
+  const moods=this.faceMeshes?.[0]?.morphTargetInfluences;
+  const expression=moods?moods[1]-.95*moods[0]-.47*moods[2]:0;
+  for(const [i,f] of this.friends.entries()){
+   const active=jaw(['多萝西','','稻草人','铁皮人','胆小狮'][i]);
+   f.speak?.(active,active?AudioBook.roundness:0,i===0?expression:this.chapter===3?-.45:0);
+  }
   this.mice?.[0]?.userData.speak?.(jaw('田鼠女王'));
   this.showman?.userData.speak?.(jaw('奥兹'));
   this.fairy?.userData.speak?.(jaw(this.chapter===0?'北方善女巫':'格琳达'));
   this.witch?.userData.pose(this.elapsed,jaw('西方女巫'),this.melting?1:0);
  }
- tick(now){this.raf=requestAnimationFrame(this.tick);let dt=Math.min(.065,(now-this.frameTime)/1000);this.frameTime=now;if(this.paused||document.hidden||!this.host.isConnected||!this.key||this.friends.length<castNames.length)return;this.speakPose();if(this.landing){this.landingTick(dt);return}if(this.balloonFlight){this.balloonTick(dt);return}if(this.mode==='ride'){this.rideTick(dt);return}this.angle+=dt*1.65*(Number(this.keys.has('KeyR'))-Number(this.keys.has('KeyQ')));if(this.tourOrbit>0){const step=Math.min(this.tourOrbit,dt*.71);this.angle+=step;this.tourOrbit-=step;if(!this.tourOrbit)this.onOrbitEnd?.()}
+ tick(now){this.raf=requestAnimationFrame(this.tick);let dt=Math.min(.065,(now-this.frameTime)/1000);this.frameTime=now;if(this.paused||document.hidden||!this.host.isConnected||!this.key||this.friends.length<castNames.length)return;this.speakPose(dt);if(this.landing){this.landingTick(dt);return}if(this.balloonFlight){this.balloonTick(dt);return}if(this.mode==='ride'){this.rideTick(dt);return}this.angle+=dt*1.65*(Number(this.keys.has('KeyR'))-Number(this.keys.has('KeyQ')));if(this.tourOrbit>0){const step=Math.min(this.tourOrbit,dt*.71);this.angle+=step;this.tourOrbit-=step;if(!this.tourOrbit)this.onOrbitEnd?.()}
  this.gestureTime=Math.max(0,(this.gestureTime||0)-dt);this.elapsed+=dt;let t=this.elapsed,walk=this.mode==='walk',motion=false;
  if(walk){let dir=V((this.keys.has('KeyD')||this.keys.has('ArrowRight')?1:0)-(this.keys.has('KeyA')||this.keys.has('ArrowLeft')?1:0),0,(this.keys.has('KeyS')||this.keys.has('ArrowDown')?1:0)-(this.keys.has('KeyW')||this.keys.has('ArrowUp')?1:0));
  if(this.axis)dir.set(this.axis.x,0,this.axis.z);
@@ -1129,7 +1135,7 @@ class OzWorld{
   f.head.rotation.x=f.headBase.x+(talking?.038*Math.sin(t*4):.006*Math.sin(t))+(tender?.11:0);
   f.head.rotation.z=f.headBase.z+(talking?.035*Math.sin(t*2.3):0)+(wonder?.09:tender?-.056:0);
  }
- if(this.faceMeshes)performExpression(this.faceMeshes,this.chapter,this.step,this.mode,t,dt);if(this.bridgeMoving&&this.bridge)this.bridge.rotation.x+=(-.03-this.bridge.rotation.x)*ease(5,dt);
+ if(this.faceMeshes)performExpression(this.faceMeshes,this.chapter,this.step,this.mode,t,dt,this.speakingRole==='多萝西',AudioBook.voiceFraction);if(this.bridgeMoving&&this.bridge)this.bridge.rotation.x+=(-.03-this.bridge.rotation.x)*ease(5,dt);
 
  if(this.witch&&this.melting)this.witch.scale.y=Math.max(.035,this.witch.scale.y-dt*.88);
  if(this.splash)for(const o of this.splash.children){o.position.addScaledVector(o.userData.v,dt);o.userData.v.y-=dt*8;o.visible=o.position.y>.012}
@@ -1271,7 +1277,7 @@ class OzWorld{
   const x=start.x-1.75*walk,z=start.z+.3*walk,y=this.footing(x,z);
   girl.root.position.set(x-.65,y+.79*lift,z);girl.root.rotation.y=0;girl.pivot.rotation.z=-1.51;girl.sh.visible=!lift;
   if(girl.joints){for(const side of ['L','R']){girl.joints['Hip'+side].rotation.x=side==='L'?.74:.48;girl.joints['Hip'+side].rotation.z=side==='L'?.22:-.12;girl.joints['Ankle'+side].rotation.x=-.40;girl.joints['Shoulder'+side].rotation.x=-.65;girl.joints['Eye'+side].scale.y=.06}
-   girl.joints.Jaw.scale.y=.04;
+   girl.speak?.(0);
   }
   girl.root.updateMatrixWorld(true);const bodyBounds=new T.Box3().setFromObject(girl.skin);
   girl.root.position.y+=y+.025+.79*lift-bodyBounds.min.y;

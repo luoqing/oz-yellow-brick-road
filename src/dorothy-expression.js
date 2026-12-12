@@ -44,8 +44,14 @@ const moods=[
  ['wonder','concern','concern','joy'],['wonder','joy','joy','concern'],
  ['wonder','concern','farewell','joy']
 ];
-export function performExpression(meshes,chapter,step,mode,t,dt){
- const mood=moods[chapter]?.[step],strength=mode==='action'?1:.34;
+export function performExpression(meshes,chapter,step,mode,t,dt,speaking=false,fraction=0){
+ let mood=moods[chapter]?.[step];
+ const strength=speaking||mode==='action'?1:.34;
+ if(speaking){
+  if(chapter===0&&step<=1)mood=fraction<.34?'joy':fraction<.67?'concern':'wonder';
+  if(chapter===5&&step===3)mood='concern';
+  if(chapter===6&&step===3)mood=fraction<.44?'farewell':'joy';
+ }
  const values=[mood==='concern'?1:mood==='farewell'?.48:0,mood==='joy'?1:mood==='farewell'?.52:0,mood==='wonder'?1:0];
  const sinceBlink=(t+.16*Math.sin(t*.94))%4.7;
  const blink=sinceBlink<.22?Math.sin(Math.PI*sinceBlink/.22)**2:0;
@@ -79,12 +85,11 @@ export function performGesture(actor,world,moving,dt,time){
  const reach=pickup?Math.min(1,progress*3.4)*(.80+.20*crouch):action&&((ch===0&&s===1)||(ch===3&&s===3))?progress:0;
  const wave=action&&ch===6&&s===2&&world.gestureTime>0;
  const heel=action&&ch===6&&s===3?Math.sin(Math.PI*Math.min(1,world.gestureTime/.46)):0;
- const mouth=world.speakingRole==='多萝西'?world.jawAmount:0;
- joints.neck.rotation.x=toward(joints.neck.rotation.x,lookDown?.19:lookUp?-.16:0);
- joints.neck.rotation.y=toward(joints.neck.rotation.y,action?(lookDown?-.16:wave?.25:.06*Math.sin(time*.8)):0);
+ const speaking=world.speakingRole==='多萝西';
+ const nod=speaking?.041*Math.sin(AudioBook.voiceFraction*Math.PI*4)*world.jawAmount:0;
+ joints.neck.rotation.x=toward(joints.neck.rotation.x,(lookDown?.16:lookUp?-.12:0)+nod);
+ joints.neck.rotation.y=toward(joints.neck.rotation.y,action?(lookDown?-.16:wave?.20:0):0);
  joints.neck.rotation.z=toward(joints.neck.rotation.z,0);
- joints.Jaw.position.z=.272+.012*mouth;
- joints.Jaw.position.y=-.045-.011*mouth;
  for(const [name,sign] of [['L',-1],['R',1]]){
   const eye=joints['Eye'+name],upper=joints['Shoulder'+name],hand=joints['Wrist'+name],leg=joints['Hip'+name],foot=joints['Ankle'+name];
   eye.scale.y=toward(eye.scale.y,1);

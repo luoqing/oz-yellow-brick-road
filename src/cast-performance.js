@@ -102,6 +102,12 @@ function dressDorothy(f,body){
   lace.bead('#fff5db',r*cos(a),.521+.016*cos(13*a),r*.9*sin(a),.019,.017,.017);
  }
  for(const side of sides){
+  // Two small embroidered daisies where the blue braids are tied.
+  for(let petal=0;petal<5;petal++){
+   const a=petal*tau/5;
+   bows.bead('#fff4d6',side*.265+.018*cos(a),-.194+.018*sin(a),-.084,.012,.012,.007);
+  }
+  bows.bead('#d99d42',side*.265,-.194,-.076,.012,.012,.008);
   lace.strand('#fef7e3',[0,.942,-.195],[side*.087,.874,-.226],[side*.13,.81,-.225],.02,.69);
   lace.strand('#ffffe8',[side*.139,1.245,.12],[side*.154,1.14,.149],[side*.126,.95,.132],.011,.76);
   lace.bead('#b17036',side*.122,1.192,.116,.015,.016,.009);

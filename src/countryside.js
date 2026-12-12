@@ -502,7 +502,7 @@ function chunk(index){
   if(index===5){
    // Silver birches frame the view from the path. Their root collars stay outside the walking lane.
    const birch=scannedSurface('birch','#f6eee3',1.7);
-   for(const [x,d,lean,h,r] of [[.70,155.0,.45,7.6,.45],[-5.8,148.15,-.70,6.8,.35],[1.84,156.28,.26,6.11,.28],[-14.1,151.8,-.45,7.13,.40]]){
+   for(const [x,d,lean,h,r] of [[5.6,159.0,.6,6.1,.31],[-6.3,144.8,-.70,6.8,.35],[7.95,153.6,.26,5.8,.24],[-14.1,151.8,-.45,7.13,.40]]){
     const y=ridge(x,d),cx=x+lean*.30,cd=d-.18;
     stick('#f8eddd',x,y-.19,d,cx,y+h*.47,cd,r*1.52,birch);
     stick('#f5efdf',cx,y+h*.46,cd,x+lean,y+h,d+.23,r*.94,birch);
