@@ -122,7 +122,7 @@ export function throughFlowers(w,dt,kit){
  const h=y+.116+.879*lift;
  bed.position.set(x,h,z);bed.scale.z=.015+.985*S(t,.04,.86);bed.visible=t>.04;
  const rise=.063*S(t,0,.91);
- girl.root.position.set(x-.765,h+.154+rise,z-.099);girl.root.rotation.y=0;
+ girl.root.position.set(x-.765,h+.138+rise*.89,z-.084);girl.root.rotation.y=0;
  girl.pivot.rotation.set(0,-1.22,-pi/2,'ZYX');girl.sh.visible=false;
  girl.joints.neck.rotation.set(.048,-.16,.08);
  for(const side of ['L','R']){
@@ -136,8 +136,8 @@ export function throughFlowers(w,dt,kit){
  if(w.faceMeshes)for(const m of w.faceMeshes)m.morphTargetInfluences[3]=1;
  // Keep the dog's feet inside the canvas edge. He sleeps next to her calves.
  for(const [eye,scale] of dog.eyelids)eye.scale.y=scale*.07;
- dog.root.rotation.y=1.54;dog.pivot.rotation.set(0,0,.85);
- dog.root.position.set(x-.395,h+.022,z+.416);dog.sh.visible=false;
+ dog.root.scale.setScalar(.68);dog.root.rotation.y=1.54;dog.pivot.rotation.set(0,0,.85);
+ dog.root.position.set(x-.395,h+.059,z+.303);dog.sh.visible=false;
  for(const [f,sign] of [[straw,-1],[tin,1]]){
   const px=x+sign*(1.42-.13*reach+.16*squat),pz=z;
   const ground=w.footing(px,pz);

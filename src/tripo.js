@@ -1,6 +1,6 @@
 // Game-scale variants of the player's two existing Tripo exports. Rest matrices
 // are retained to transfer the authored gestures to Blender's oriented bones.
-import {Euler,Quaternion} from 'three';
+import {Euler,Quaternion,Vector3,MathUtils} from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 
@@ -49,6 +49,20 @@ export function bindCast(f,index,asset){
   o.material=o.material.clone();o.material.normalScale.setScalar(index?.48:.51);
   if(!index){state.face=o;slippers(o.material,state)}
  });
+ state.reach=(suffix,target,amount)=>{
+  const arm=bones.get('Shoulder'+suffix).o,elbow=bones.get('Elbow'+suffix).o,hand=bones.get('Wrist'+suffix).o;
+  const local=(joint,p)=>joint.parent.worldToLocal(p.clone()).sub(joint.position);
+  const aim=local(arm,target);
+  const a=elbow.position.length(),b=hand.position.length();
+  const d=MathUtils.clamp(aim.length(),Math.abs(a-b)+.001,a+b-.001);
+  const forward=aim.normalize(),out=new Vector3((suffix==='L'?-1:1)*.8,-1,0);
+  const along=(d*d+a*a-b*b)/(2*d);
+  out.addScaledVector(forward,-forward.dot(out)).normalize().multiplyScalar(Math.sqrt(Math.max(0,a*a-along*along))).addScaledVector(forward,along);
+  const swing=new Quaternion().setFromUnitVectors(elbow.position.clone().applyQuaternion(arm.quaternion).normalize(),out.normalize());
+  arm.quaternion.slerp(swing.multiply(arm.quaternion),amount);
+  swing.setFromUnitVectors(hand.position.clone().applyQuaternion(elbow.quaternion).normalize(),local(elbow,target).normalize());
+  elbow.quaternion.slerp(swing.multiply(elbow.quaternion),amount);
+ };
  const spin=new Quaternion(),angles=new Euler();
  state.pose=(name,x,y=0,z=0)=>{
   const {o,rest,parent,inv}=bones.get(name);
@@ -88,6 +102,16 @@ export function poseCast(w){
    pose('Shoulder'+suffix,a.x+.43*bend,a.y,a.z*.92-side*.076);
    pose('Elbow'+suffix,-.07-bend,0,side*.026);
    pose('Wrist'+suffix,.04,0,j['Wrist'+suffix].rotation.z);
+   if(w.pickup||w.encore?.kind==='balloon'){
+    const grip=w.pickup?MathUtils.smoothstep(w.amount,.18,.77):MathUtils.smoothstep(w.encore.time,.1,1.15);
+    const point=dog.root.getWorldPosition(new Vector3());
+    point.add(new Vector3(side*.113,.114,.042).applyQuaternion(girl.root.quaternion));
+    g.reach(suffix,point,grip);
+   }else if(w.strawLift){
+    const t=w.strawLift.time,weight=MathUtils.smoothstep(t,.44,.96)-MathUtils.smoothstep(t,3.15,3.76);
+    const at=w.friends[2].root.localToWorld(new Vector3(-side*.236,1.254,.155));
+    g.reach(suffix,at,weight);
+   }
    pose('Braid'+suffix,.026*Math.sin(phase-.22)*strength,0,side*.024*lift);
    pose('Hip'+suffix,h.x*.72-.16*lift,h.y,h.z);
    pose('Knee'+suffix,.36*lift+.17*Math.max(0,-h.x));
@@ -117,5 +141,20 @@ export function poseCast(w){
     pose(part+'Paw'+suffix,-swing-.08*lead*raise);
    }
   }
+ }
+}
+
+// The scene may be constructed before the GLB has finished downloading.
+// Retain the existing hit area and swap only its decorative children.
+export async function dressProp(holder,name,single=false){
+ const models=await loadCast('Keepsakes');
+ const source=models?.getObjectByName(name);
+ if(!source)return;
+ holder.clear();
+ for(const side of name==='Slipper'&&!single?[-1,1]:[0]){
+  const copy=source.clone(true);
+  copy.position.x=side*.12;copy.rotation.y=side*.12;
+  copy.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
+  holder.add(copy);
  }
 }

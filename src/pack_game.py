@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets'
 target = ROOT.parent / '实测/Tripo版/黄砖路尽头-Tripo.html'
+target.parent.mkdir(parents=True,exist_ok=True)
 media_source = (ASSETS / 'world-media.js').read_text()
 world_media = json.loads(media_source.split('=', 1)[1][:-1])
 files = {}

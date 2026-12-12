@@ -1,4 +1,4 @@
-import {loadCast,bindCast,poseCast,passenger} from './tripo.js';
+import {loadCast,bindCast,poseCast,passenger,dressProp} from './tripo.js';
 import {createStork,flyHome,throughFlowers} from './rescues.js';
 import {fitSpeech} from './speech.js';
 import {stageDialogue} from './dialogue.js';
@@ -332,7 +332,7 @@ class OzWorld{
   if(this.pickup){
    const focus=this.mark.clone();focus.y=.81;focus.x-=.18;
    const blend=T.MathUtils.smoothstep(this.pickup.time,0,.52);
-   this.camera.position.lerp(focus.clone().add(V(-.94,.62,2.45)),blend);look.lerp(focus,blend);
+   this.camera.position.lerp(focus.clone().add(V(.29,1.02,2.06)),blend);look.lerp(focus,blend);
   }
   if((action||!this.aligned)&&this.chapter===1&&this.step===0&&!this.sceneryOnly&&this.mark&&Math.hypot(this.pos.x-this.mark.x,this.pos.z-this.mark.z)<5.8){
    const focus=this.mark.clone().add(V(.38,1.05,-.18));
@@ -413,14 +413,14 @@ class OzWorld{
   const late=this.sunset||localD<12,wood=localD>=126&&localD<192,field=valleyWeight(localD);
   const grove=T.MathUtils.smoothstep(localD,120,142)*(1-T.MathUtils.smoothstep(localD,176,196));
   this.sun.position.copy(aim).add(this.sunset?V(6.15,5.16,-30):indoors?V(-23,11,-12):late?V(30,15,13):V(-27,31,17).lerp(V(23,28,19),grove).lerp(V(-29,14,-23),field));this.sun.target.position.copy(aim);
-  this.sun.color.set(this.sunset?'#ffab63':indoors?'#ffda9e':late?'#ffe0b1':wood?'#fff0cf':'#fff5df');this.sun.color.lerp(new T.Color('#ffdfae'),field);this.sun.intensity=indoors?4.95:this.sunset?3.45:late?2.76:2.48+.65*field;
+  this.sun.color.set(this.sunset?'#ffab63':indoors?'#ffda9e':late?'#ffe0b1':wood?'#fff0cf':'#fff5df');this.sun.color.lerp(new T.Color('#ffdfae'),field);this.sun.intensity=indoors?3.28:this.sunset?3.45:late?2.76:2.48+.65*field;
   this.country.mountains.scale.y=this.sunset?.36:1;this.country.evening.value=this.sunset?.94:indoors?.37:.44*field;
   this.scene.fog.color.set(this.sunset?'#e5b69d':'#dae2d9');
   this.scene.fog.color.lerp(new T.Color('#e4c6bf'),field);this.scene.fog.density=this.clearDistance?0:.00165+.0004*field;this.country.mountains.material.userData.clarity.value=Number(this.clearDistance);
 
   this.country.animate(this.elapsed);this.cottage.userData.breeze?.(this.elapsed,this.sunset);
   // Keep detail in the shade and let low sunlight rim the silhouettes.
-  this.renderer.toneMappingExposure=this.sunset?1.04:indoors?1.16:1.08;
+  this.renderer.toneMappingExposure=this.sunset?1.04:indoors?1.03:1.08;
   this.edgeLight.color.set(this.sunset?'#ffad62':indoors?'#ffcf89':'#fff1ca');
   this.edgeLight.intensity=this.sunset?1.07:indoors?.28:.58+.23*grove;
   this.skylight.color.set(this.sunset?'#ffccb0':'#d8e9ff');
@@ -490,10 +490,10 @@ class OzWorld{
   shape(bug,'egg','#37271f',[.065,.04,0],[.035,.033,.038]);
   for(const side of [-1,1])for(const dx of [-.034,.019])
    shape(bug,'egg','#261e1a',[dx,.086,side*.025],[.012,.009,.012]);
-  const can=group(this.props,x,this.footing(x,z)+.08,z);can.userData.spot='油壶';
+  const can=group(this.props,x,this.footing(x,z)+.015,z);can.userData.spot='油壶';
   shape(can,'pole','#b88a3f',[0,.13,0],[.26,.26,.26]);shape(can,'cone','#c49d55',[0,.285,0],[.27,.08,.27]);
   const handle=shape(can,'ring','#be9957',[-.15,.17,0],[.10,.12,.10]);handle.rotation.y=Math.PI/2;
-  beam(can,'#caa65c',V(.10,.20,0),V(.40,.39,0),.043);
+  beam(can,'#caa65c',V(.10,.20,0),V(.40,.39,0),.043);dressProp(can,'Oil');
  }
  if(c===2&&s===3){
   const z=this.country.offset-274,x=5.2;
@@ -534,6 +534,18 @@ class OzWorld{
  }
  if(c===4&&s===2){this.witch=westernWitch(this.props);this.witch.position.z=this.mark.z-.28;shadow(this.witch,1.22)}
  if(c===4&&s===1||c===0&&s===2||c===6&&s===3){this.shoes=silverShoe(this.props,this.mark.x+.62,this.mark.z-.52);this.shoes.userData.spot='银鞋'}
+ if(this.shoes){
+  this.shoes.position.y=this.footing(this.shoes.position.x,this.shoes.position.z)+.013;
+  dressProp(this.shoes,'Slipper',c===4);
+ }
+ if(c===4&&s===0){
+  const x=this.mark.x+.82,z=this.mark.z-.46;
+  const plinth=group(this.props,x,this.footing(x,z),z);
+  shape(plinth,'pole','#256350',[0,.345,0],[.30,.69,.30]);
+  for(const h of [.05,.69])shape(plinth,'pole','#d7ae66',[0,h,0],[.42,.09,.42]);
+  const frame=group(plinth,0,.722,.092);frame.userData.spot='绿眼镜';
+  dressProp(frame,'Spectacles');
+ }
  if(this.witch){
   this.witch.userData.spot='女巫';this.witch.position.x=7.77;this.witch.rotation.y=-1.83;
   this.witch.position.y=this.footing(this.witch.position.x,this.witch.position.z);
@@ -761,11 +773,11 @@ class OzWorld{
   at.y=T.MathUtils.lerp(lift.pole.y+.078*liftUp,this.footing(at.x,at.z),land);
   straw.sh.visible=land>.96;straw.root.rotation.y=strawFrameYaw;straw.pivot.rotation.set(.035*reach,0,0);
   poseStrawArms(straw,0,t);supportedSleeves(straw,1-clearBar,t);
-  const stand=at.clone().addScaledVector(face,.39+.82*back);
+  const stand=at.clone().addScaledVector(face,.519+.71*back);
   this.pos.lerpVectors(lift.from,stand,S(t,0,.94));this.pos.y=this.footing(this.pos.x,this.pos.z);
   this.heading=Math.PI-.72;girl.root.position.copy(this.pos);girl.root.rotation.y=this.heading;
   girl.pivot.rotation.x=.045*reach;
-  girl.pivot.position.y=.052*reach*(1-land);
+  girl.pivot.position.y=.017*reach*(1-land);
   for(const ankle of [girl.joints.AnkleL,girl.joints.AnkleR])ankle.rotation.x=.25*reach*(1-land);
   for(const part of girl.basket)part.visible=reach<.08;
   for(const [suffix,side] of [['L',-1],['R',1]]){
@@ -779,7 +791,7 @@ class OzWorld{
   }
   const focus=at.clone().lerp(this.pos,.42);focus.y=this.pos.y+1.04;
   const k=Math.max(1,.85/this.camera.aspect);
-  this.camera.position.copy(focus).add(V(-2.53*k,.43,-1.95*k));this.camera.lookAt(focus);
+  this.camera.position.copy(focus).add(V(-2.76*k,.54,-1.33*k));this.camera.lookAt(focus);
  }
  carryAcross(dt){
   // Three rides, two empty returns. Only the lion and the current riders leave a bank.
