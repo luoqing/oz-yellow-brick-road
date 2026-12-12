@@ -264,12 +264,13 @@ class OzWorld{
  follow(dt,snap=false){
   const action=this.mode==='action',portrait=this.camera.aspect<.85;
   const phoneRoom=portrait&&!this.sceneryOnly&&this.chapter===0&&this.step===0;
-  const fov=phoneRoom?83:49;
+  const fov=phoneRoom?83:!action&&!this.sceneryOnly&&this.chapter===0&&this.step===0?62:49;
   if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix()}
   const preset=this.mode==='walk'&&!this.sceneryOnly&&!phoneRoom?this.viewMode:0;
   const cameraYaw=action&&this.viewMode===1?this.angle-1.15+.32:this.angle+(action?.32:0);
-  const tilt=preset===2?Math.min(1.22,this.pitch+.55):this.pitch;
-  const radius=this.zoom*(action?5.9:preset===2?9.6:preset===1?6.4:5.2)*(portrait&&action?1.70:this.camera.aspect<1.35?1.13:1);
+  const trail=this.mode==='walk'&&!this.sceneryOnly&&!(this.chapter===0&&this.step===0);
+  const tilt=preset===2?Math.min(1.22,this.pitch+.55):this.pitch+(trail?.11:0);
+  const radius=this.zoom*(action?5.9:preset===2?10.3:preset===1?7.6:trail?7.45:5.2)*(portrait&&action?1.70:this.camera.aspect<1.35?1.13:1);
   const aim=this.pos.clone();aim.y=this.country.height(aim.x,aim.z)+1.03;const dest=aim.clone().add(V(Math.sin(cameraYaw)*Math.cos(tilt)*radius,Math.sin(tilt)*radius+.30,Math.cos(cameraYaw)*Math.cos(tilt)*radius));
   dest.y=Math.max(dest.y,this.country.height(dest.x,dest.z)+.5);
   const localD=this.country.offset-aim.z;
@@ -285,9 +286,11 @@ class OzWorld{
    const outdoorEdge=!nearHouse&&py<this.country.height(px,pz)+3.2&&this.country.blocked(px,pz,.10);
    if(roomLimit||houseEdge||outdoorEdge){dest.copy(aim).addScaledVector(arm,Math.max(.065,(i-1)/steps));break}
   }
-  if(!indoors&&dest.distanceTo(aim)<2.7){
+  // Very short orbit arms put a companion's back across the whole shot.
+  // For a travelling group find a wider angle before moving closer.
+  if(!indoors&&dest.distanceTo(aim)<(trail?5.8:2.7)){
    let best=dest.distanceTo(aim);const trial=V();
-   for(const turn of [.6,-.6,1.15,-1.15,1.8,-1.8,Math.PI]){
+   for(const turn of [.38,-.38,.76,-.76,1.15,-1.15,1.8,-1.8,Math.PI]){
     const yaw=cameraYaw+turn;let reach=0;
     for(let r=.18;r<radius;r+=.18){
      trial.set(aim.x+Math.sin(yaw)*r,aim.y+.32+r*.28,aim.z+Math.cos(yaw)*r);
@@ -298,16 +301,29 @@ class OzWorld{
     if(best>=radius-.3)break;
    }
   }
+  if(trail&&!indoors&&dest.distanceTo(aim)<4.7){
+   dest.copy(aim).add(V(2.8*Math.sin(cameraYaw),4.5,2.8*Math.cos(cameraYaw)));
+  }
   if(portrait&&!indoors&&dest.distanceTo(aim)<3.3){
    // Narrow screens need a clear view over the companion nearest the camera.
    dest.copy(aim).add(V(Math.sin(cameraYaw)*2.55,3.18,Math.cos(cameraYaw)*2.55));
   }
-  this.camera.position.copy(dest);
   const look=aim.clone().add(V(-1.40*Math.sin(cameraYaw),indoors?.07:.20,-1.40*Math.cos(cameraYaw)));
-  if(phoneRoom&&!action){
+  if(trail&&!indoors){
+   // Damp the direction independently of translation to prevent footsteps
+   // bobbing the lens. Cut immediately on a new location or chapter.
+   const offset=dest.clone().sub(aim);
+   if(snap||!this.boom)this.boom=offset;
+   else this.boom.lerp(offset,ease(8,dt));
+   if(this.boom.length()<4.3)this.boom.copy(offset);
+   dest.copy(aim).add(this.boom);
+   look.copy(aim).addScaledVector(this.boom,-.23);look.y=aim.y+.50;
+  }else this.boom=null;
+  this.camera.position.copy(dest);
+  if(indoors&&this.chapter===0&&this.step===0&&!action&&!this.sceneryOnly){
    // Let the bed and the exit fit together, while retaining manual orbit.
    const home=1-T.MathUtils.smoothstep(Math.abs(this.angle-.04),.05,.84);
-   this.camera.position.lerp(V(2.42,2.48,this.country.offset-1.57),home);
+   this.camera.position.lerp(V(2.42,phoneRoom?2.48:1.74,this.country.offset-1.57),home);
    look.lerp(V(-1.21,.92,this.country.offset-3.83),home);
   }
   if(action&&(portrait||this.chapter===4&&this.step===2)){
@@ -325,6 +341,10 @@ class OzWorld{
    const eye=focus.clone().add(V(-3.22,.42,2.55).multiplyScalar(portrait?1.49:1));
    eye.y=Math.max(eye.y,this.footing(eye.x,eye.z)+.85);
    this.camera.position.copy(eye);look.copy(focus);
+  }
+  if(trail&&this.chapter===1&&this.step===1&&localD<106&&this.pos.x-roadX(localD)>1.2&&preset===0){
+   // Leave the corn on the far side of the actors.
+   this.camera.position.copy(aim).add(V(-5.75,2.18,3.6));look.copy(aim).add(V(.44,.22,-1));
   }
   if(this.chapter===1&&this.step===2&&!this.sceneryOnly&&this.pos.distanceTo(this.mark)<3){
    this.camera.position.set(3.4,1.68,this.country.offset-119.8);
@@ -458,7 +478,7 @@ class OzWorld{
   for(const entry of this.worldPropSets||[])if(entry.root.visible&&!(entry.c===1&&entry.s===0&&!this.friends[2]?.npc))candidates.push(...entry.root.children.map(child=>{child.userData.encounter=entry.root.userData.encounter;return child}));
   return candidates.map(root=>{const at=root.getWorldPosition(V());return {root,d:Math.hypot(at.x-this.pos.x,at.z-this.pos.z)}}).filter(e=>e.d<2.5).sort((a,b)=>a.d-b.d)[0]?.root;
  }
- buildProps(){this.fairy=null;this.showman=null;this.lionAwake=false;this.screen=null;this.shutters=[];this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.bugPath=null;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
+ buildProps(){this.fairy=null;this.showman=null;this.lionAwake=false;this.screen=null;this.shutters=[];this.revealTime=0;this.openScreen=false;this.rescue=null;this.mice=[];this.mouseRopes=[];this.grassSpot=null;this.plazaBalloon=null;this.balloonFlight=null;const c=this.chapter,s=this.step;this.ladybug=null;this.watchBug=0;this.bugPath=null;this.wildcat=null;this.mouseThreat=0;this.stranded=null;this.bridge=null;this.cart=null;this.witch=null;this.fxActor=null;this.showBridge=false;this.wheels=[];this.bridgeMoving=false;this.melting=false;this.goodbye=false;this.encore=null;this.shoes=null;this.splash=null;
  if(c===1&&s===2){
   const x=routes[1][1][0]+1.35,z=this.country.offset-stopDistance(1,1);
   const bug=this.ladybug=group(this.props);bug.visible=false;
@@ -626,7 +646,8 @@ class OzWorld{
   if(this.mode==='action'&&i){
    // Leave the line between Dorothy and the lion free, including the return shot.
    if(this.chapter===6&&this.step===1)return V([0,.81,-.55,-2.18,-1.96][i],0,[0,.32,-1.59,-1.60,.04][i]);
-   if(this.chapter===2&&this.step===0)return V([0,.62,-1.46,1.35,-1.85][i],0,[0,.68,1.78,1.84,.16][i]);
+   if(this.chapter===2&&this.step===0)return V([0,-.58,-.95,1.12,.65][i],0,[0,.76,3.24,3.29,1.48][i]);
+   if(this.chapter===5&&this.step===2)return V([0,-.67,-1.94,1.63,-3.26][i],0,[0,.38,-.26,.11,.42][i]);
    if(this.chapter===1&&this.step===3)return V([0,.77,-1.06,1.16,0][i],0,[0,.34,1.15,1.22,0][i]);
   }
   if(this.chapter===6&&this.step===2&&this.mode==='action'&&i){
@@ -1089,6 +1110,13 @@ class OzWorld{
   this.fairy.position.set(this.mark.x+2.45,.09,this.mark.z-1.87);
  }
 
+ if(this.openScreen&&this.showman){
+  // The magician steps around the left edge of the folding screen.
+  this.revealTime=(this.revealTime||0)+dt;
+  const slide=T.MathUtils.smoothstep(this.revealTime,0,1.55);
+  this.showman.position.x=this.mark.x+1.9-1.62*slide;
+  this.showman.position.z=this.mark.z-1.78-.33*Math.sin(Math.PI*slide);
+ }
  if(this.openScreen)this.shutters.forEach((leaf,i)=>leaf.rotation.y+=(-1.17+(i-1)*.23-leaf.rotation.y)*ease(2.2,dt));
  this.mixers.forEach(m=>m.update(dt));
  for(const [i,f] of this.friends.entries())if(f.head){const talking=this.speakingRole===['多萝西','托托','稻草人','铁皮人','胆小狮'][i];

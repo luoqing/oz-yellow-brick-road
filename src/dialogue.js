@@ -57,16 +57,42 @@ export function stageDialogue(w,dt){
   if(f.root===a||f.root===b||f.npc||f.napping||!f.root.visible||f.costume?.speed>.16)continue;
   face(f.root,speaker===a?a:b,dt);
  }
+ // Place the lens beyond the action, not behind the full party.
+ const cut=(focus,x,y,z)=>{
+  const k=Math.max(1,.89/w.camera.aspect);
+  w.camera.position.copy(focus).add(new Vector3(x*k,y*k,z*k));
+  w.camera.lookAt(focus);
+ };
+ if(key==='3-2'){
+  const focus=b.position.clone().add(new Vector3(.25,.44,.46));
+  cut(focus,2.37,1.81,-2.53);return;
+ }
+ if(key==='5-1'&&tin===a&&w.friends[3].heart){
+  cut(a.position.clone().lerp(b.position,.39).add(new Vector3(0,1.12,0)),-2.74,.56,-2.86);return;
+ }
+ if(key==='5-2'&&b===w.showman){
+  cut(b.position.clone().add(new Vector3(.38,1.28,.36)),1.26,1.06,5.42);return;
+ }
+ if(key==='5-2'&&b===straw){
+  cut(b.position.clone().lerp(a.position,.48).add(new Vector3(0,1,0)),.36,.72,-3.96);return;
+ }
+ if(key==='5-0'){
+  cut(b.position.clone().add(new Vector3(.08,1.10,.44)),1.34,.57,3.74);return;
+ }
+ if(key==='6-2'){
+  cut(b.position.clone().lerp(a.position,.55).add(new Vector3(0,1.01,0)),5.04,1.46,1.2);return;
+ }
  if(!closeShots.has(key))return;
  const line=new Vector3().subVectors(b.position,a.position);line.y=0;
  const span=line.length(),normal=new Vector3(line.z,0,-line.x).normalize();
  const center=a.position.clone().lerp(b.position,.51);
- center.y+=key==='1-0'?1.17:.98;
- const radius=Math.max(3.3,(span+1.85)*1.16/Math.min(1.42,w.camera.aspect));
+ center.y+=.94;
+ const radius=Math.max(4.18,(span+2.4)*1.23/Math.min(1.42,w.camera.aspect));
  if(w.shot?.key!==key)w.shot={key,side:key==='6-1'?1:pickSide(w,a,b,center,normal,radius)};
+ if(key==='2-1'){cut(center,3.92,1.46,3.7);return}
  if(key==='2-0'){
   // Shoot back across the gap. The waiting companions remain on the near bank.
-  const eye=center.clone().add(new Vector3(-.72*radius,.55*radius,-.85*radius));
+  const eye=center.clone().add(new Vector3(.91*radius,.36*radius,-.6*radius));
   w.camera.position.copy(eye);w.camera.lookAt(center);return;
  }
  const eye=center.clone().addScaledVector(normal,radius*w.shot.side);
