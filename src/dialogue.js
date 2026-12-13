@@ -77,7 +77,12 @@ export function stageDialogue(w,dt){
   cut(b.position.clone().lerp(a.position,.48).add(new Vector3(0,1,0)),.55,1.15,4.40);return;
  }
  if(key==='5-0'){
-  cut(b.position.clone().lerp(a.position,.42).add(new Vector3(0,1.06,0)),-2.52,.87,3.66);return;
+  // Stay inside the west colonnade for the entire reveal. Widen a narrow
+  // shot along the aisle, not through the wall behind the pillar.
+  const narrow=1-MathUtils.smoothstep(w.camera.aspect,.52,1.30);
+  const focus=b.position.clone().lerp(a.position,.44);focus.y+=1.10;
+  w.camera.position.copy(w.mark).add(new Vector3(-1.97,2.01+narrow*1.45,-1.89-narrow*3.2));
+  w.camera.lookAt(focus);return;
  }
  if(key==='6-2'){
   cut(b.position.clone().lerp(a.position,.55).add(new Vector3(0,1.01,0)),5.04,1.46,1.2);return;
